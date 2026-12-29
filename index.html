@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="Learn to create AI animations, adverts and short films on your phone. Join Hamzzy AI Academy for 22 recorded modules, prompts and updates.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta property="og:title" content="Make films. On your phone. | Hamzzy AI Academy">
+  <meta property="og:description" content="An AI animation masterclass for beginners. Explore all 22 modules and watch the introduction.">
+  <meta property="og:image" content="https://hamzzy-ai.vercel.app/art/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:type" content="website">
+  <title>Hamzzy AI Academy — AI Animation Masterclass</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body id="top">
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4 21 12 7 20Z" fill="currentColor" stroke-width="1"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
+  </svg>
+  <a class="skip" href="#curriculum">Skip to curriculum</a>
+  <header class="mast">
+    {{brand}}
+    <nav aria-label="Main">{{nav}}</nav>
+    <div class="actions"><a class="sign" href="{{classroom}}">Sign in</a><a href="#enroll" class="outline">Enroll now {{diagonal}}</a></div>
+    <button class="hamburger" aria-label="Open navigation" aria-haspopup="dialog">{{menu}}</button>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <div class="stage">
+        <div class="film">
+          <picture>
+            <source media="(max-width: 759px)" srcset="/art/concert-small.webp 600w, /art/concert-phone.webp 900w" sizes="100vw">
+            <img src="/art/concert.webp" width="1860" height="846" alt="" fetchpriority="high">
+          </picture>
+        </div>
+      </div>
+      <div class="lead">
+        <p class="eyebrow">AI Animation Masterclass</p>
+        <h1 id="headline">Make films. <em>On your phone.</em></h1>
+        <p class="pitch">Learn to create AI animations, adverts and short films with free tools. Start from scratch.</p>
+        <p class="facts">22 modules <span></span> Beginner friendly</p>
+        <div class="hero-actions">
+          {{enroll}}
+          <button class="trailer" data-video="{{trailer}}" data-title="Welcome to the masterclass"><span>{{play}}</span>Watch trailer</button>
+        </div>
+      </div>
+      <div class="film-controls" aria-label="Featured scenes">
+        <button class="motion" aria-label="Pause motion"><span></span></button>
+        <span class="position">01</span><span class="meter"><i></i></span><span>05</span>
+        <button class="round prev" aria-label="Previous scene">{{left}}</button><button class="round next" aria-label="Next scene">{{right}}</button>
+      </div>
+    </section>
+    <section class="showcase" aria-label="Project examples">
+      <div class="section-head"><h2>What you’ll create</h2><a href="#curriculum">View curriculum {{diagonal}}</a></div>
+      <div class="rail projects">{{projects}}</div>
+    </section>
+    <section id="curriculum" class="section split" aria-label="Curriculum">
+      <div class="intro reveal">
+        <p class="eyebrow">Curriculum</p>
+        <h2>Inside the<br><em>masterclass.</em></h2>
+        <p>22 recorded modules, from your first voiceover to your own paid series. Learn at your pace and replay any lesson.</p>
+        <button class="text-action" id="expand-all">Expand all modules</button>
+      </div>
+      <div class="rows">{{curriculum}}</div>
+    </section>
+    <section id="reviews" class="section" aria-label="Student reviews">
+      <div class="section-head reveal">
+        <div><p class="eyebrow">Student reviews</p><h2>Meet the <em>students.</em></h2></div>
+        <div class="rail-controls"><button class="round" aria-label="Previous reviews">{{left}}</button><button class="round" aria-label="Next reviews">{{right}}</button></div>
+      </div>
+      <div class="rail reviews">{{reviews}}</div>
+    </section>
+    <section id="enroll" class="section" aria-label="Enrollment">
+      <div class="offer reveal">
+        <div class="offer-copy">
+          <p class="eyebrow">Full academy access</p>
+          <h2>Make your<br><em>first film.</em></h2>
+          <ul>
+            <li>{{check}} All 22 recorded modules</li>
+            <li>{{check}} Free tool setup and prompt library</li>
+            <li>{{check}} Monetization guide and future updates</li>
+          </ul>
+        </div>
+        <div class="price">
+          <div><strong>₦6,000</strong><s>₦20,000</s><small>Save 70%</small></div>
+          <p>One payment. Access after confirmation.</p>
+          <a class="cta checkout" href="{{checkout}}">Continue to checkout {{diagonal}}</a>
+          <p class="fine">Nestuge lists this course as “Ai video face and body swap/transformation” by PromiseTech Academy. Purchases are non-refundable.</p>
+          <a class="student-login" href="{{classroom}}">Already enrolled? <u>Sign in</u></a>
+        </div>
+      </div>
+    </section>
+    <section id="faq" class="section split" aria-label="Frequently asked questions">
+      <div class="intro reveal"><p class="eyebrow">FAQ</p><h2>Before you <em>join.</em></h2></div>
+      <div class="rows">{{faq}}</div>
+    </section>
+  </main>
+  <footer>
+    {{brand}}
+    <div><a href="https://t.me/hamzzytechteam">Telegram {{diagonal}}</a><a href="mailto:promisefestus832@gmail.com">Email support {{diagonal}}</a><a href="#top">Back to top ↑</a></div>
+  </footer>
+  <aside class="dock" aria-label="Quick enrollment" inert><div>₦6,000<small>One payment</small></div><a class="cta" href="#enroll">Enroll now {{diagonal}}</a></aside>
+  <dialog id="navigation" aria-label="Menu">
+    <div class="mobile-top">{{brand}}<button class="close round" aria-label="Close navigation">{{cross}}</button></div>
+    <nav>{{nav}}<a href="{{classroom}}">Sign in {{diagonal}}</a></nav>
+    {{enroll}}
+  </dialog>
+  <dialog id="viewer" aria-labelledby="video-name">
+    <div class="bar"><h2 id="video-name"></h2><button class="close round" aria-label="Close video">{{cross}}</button></div>
+    <div class="player"></div>
+    <a href="https://www.youtube.com/" class="external" target="_blank" rel="noopener">Watch on YouTube {{diagonal}}</a>
+  </dialog>
+  <dialog id="project-view" aria-labelledby="project-name">
+    <div class="bar"><span class="eyebrow">Project idea</span><button class="close round" aria-label="Close project">{{cross}}</button></div>
+    <div class="feature" aria-live="polite"></div>
+    <div class="bar"><a class="text-action lesson" href="#curriculum"></a><button class="round next" aria-label="Next project">{{right}}</button></div>
+  </dialog>
+</body>
+</html>
