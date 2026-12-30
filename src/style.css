@@ -40,6 +40,8 @@ em { color:var(--accent); font-family: 'DM Serif Display', Georgia, serif; font-
 .brand small { display:block; font-size:.41em; font-weight:600; letter-spacing:.392em; margin:.28em -.39em 0 .16em }
 nav { gap:3vw }
 nav a { padding:12px 0 }
+.account-links { display:flex; align-items:center; gap:2vw }
+.sign-in { padding-block:13px; color:var(--accent) }
 .outline,.cta,.trailer,.round,.hamburger,footer a,.choices button,.play,.video-links a {
   display:inline-flex; align-items:center; justify-content:center; gap:.45em
 }
@@ -165,6 +167,7 @@ dialog::backdrop { background:#13052aca }
   .brand { font-size:19px }
   .mast nav { display:none }
   .mast .outline { display:none }
+  .account-links { margin-left:auto; font-size:15px }
   .hamburger { display:flex; width:44px; height:44px; font-size:20px; margin:0 -8px 0 13px }
   .hero { display:flex; flex-direction:column; padding-block:22px 39px; text-align:center }
   .pitch { font-size:clamp(16px,4.14vw,19px); max-width:23em; margin:auto; text-wrap:balance }

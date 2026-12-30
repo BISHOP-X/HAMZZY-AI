@@ -34,7 +34,10 @@
   <header class="mast">
     {{brand}}
     <nav aria-label="Main">{{nav}}</nav>
-    <a href="#enroll" class="outline">Join the class {{diagonal}}</a>
+    <div class="account-links">
+      <a class="sign-in" href="/checkout/#signin">Sign in</a>
+      <a href="/checkout/" class="outline">Join the class {{diagonal}}</a>
+    </div>
     <button class="hamburger" aria-label="Open navigation" aria-haspopup="dialog">{{menu}}</button>
   </header>
   <main>
@@ -94,7 +97,7 @@
         <div class="price">
           <div><strong>{{price}}</strong></div>
           <p>One payment for all 22 lessons.</p>
-          <a class="cta checkout" href="/checkout/">Continue to checkout {{diagonal}}</a>
+          <a class="cta checkout" href="/checkout/">Join the class {{diagonal}}</a>
           <p class="fine">Payments aren’t open yet.</p>
         </div>
       </div>
@@ -108,10 +111,10 @@
     {{brand}}
     <div><a href="https://t.me/hamzzytechteam">Telegram {{diagonal}}</a><a href="mailto:promisefestus832@gmail.com">Email support {{diagonal}}</a><a href="#top">Back to top ↑</a></div>
   </footer>
-  <aside class="dock" aria-label="Quick enrollment" inert><div>{{price}}<small>One payment</small></div><a class="cta" href="#enroll">Join the class {{diagonal}}</a></aside>
+  <aside class="dock" aria-label="Quick enrollment" inert><div>{{price}}<small>One payment</small></div><a class="cta" href="/checkout/">Join the class {{diagonal}}</a></aside>
   <dialog id="navigation" aria-label="Menu">
     <div class="mobile-top">{{brand}}<button class="close round" aria-label="Close navigation">{{cross}}</button></div>
-    <nav>{{nav}}</nav>
+    <nav>{{nav}}<a href="/checkout/#signin">Sign in</a></nav>
     {{enroll}}
   </dialog>
   <dialog id="viewer" aria-labelledby="video-name">
@@ -119,7 +122,7 @@
     <video class="player" controls playsinline preload="none"></video>
     <div class="video-links">
       <button type="button" id="other">Next video</button>
-      <a href="#enroll">Join the class {{diagonal}}</a>
+      <a href="/checkout/">Join the class {{diagonal}}</a>
     </div>
     <a class="fallback" hidden>Open video directly</a>
   </dialog>

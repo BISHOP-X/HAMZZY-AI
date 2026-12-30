@@ -18,7 +18,37 @@ main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.
 .cta { width:100% }
 .help { font-size:15px }
 .help a { display:inline-block }
+main:has(#account:not([hidden])) { padding-top:clamp(22px,4vh,48px) }
+#account { margin-inline:auto; max-width:460px; padding:clamp(24px,3.5vw,36px); background:white; border-radius:22px; box-shadow:0 8px 32px #3112760a }
+#account h1 { font-size:clamp(40px,10vw,49px); margin:.24em 0 .2em }
+main h1:focus { outline:none }
+.switch,.preview-status { font-size:16px; line-height:1.4; color:var(--muted) }
+.switch a,#edit-account,.entry button { color:var(--accent); font-weight:650; padding-block:12px }
+.preview-status { margin:-8px 0 20px }
+.notice { color:var(--muted); font-size:14px; line-height:1.4; margin:18px 0 14px; text-wrap:pretty }
+.notice strong { color:var(--ink) }
+#google { display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; gap:11px; border-radius:12px; border:1px solid #cec6dd; background:white; font-weight:620 }
+#google:hover { border-color:var(--accent) }
+.or { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--muted); margin:17px 0 }
+.or:before,.or:after { content:""; flex:1; height:1px; background:var(--line) }
+#account form { display:grid; gap:16px }
+label { display:block; font-size:15px; font-weight:590; margin-bottom:6px }
+.entry { position:relative }
+.entry button { position:absolute; inset:0 0 0 auto; padding-inline:15px; font-size:14px }
+#account input { width:100%; border:1px solid #d3cde0; background:#fff; border-radius:11px; color:inherit; font:inherit; font-size:16px; padding:0 14px; height:49px; scroll-margin-block:70px }
+#account input:focus { border-color:var(--accent); outline:3px solid #6824da15 }
+#account .entry input { padding-right:70px }
+#account input[aria-invalid] { border-color:#b81b40 }
+.error:not(:empty) { margin-top:6px; color:#a61335; font-size:14px }
+#account .cta { min-height:52px; border-radius:12px; font-size:17px; margin-top:4px }
+@media(max-width:600px) {
+  body:has(#account:not([hidden])) { background:white }
+  #account { padding:0; box-shadow:none }
+}
 @media(max-width:380px) {
+  .notice { font-size:13px }
+  #account form { gap:13px }
+  .or { margin:14px 0 }
   .back,.total small,.course p { font-size:13px }
   .course h2 { font-size:18px }
   .total { gap:6px }

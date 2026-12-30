@@ -122,7 +122,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-video]').forEach(button=>{
   button.onclick = () => playDemo(demos.findIndex(d=>d.id===button.dataset.video))
 })
 player.onerror = () => { if(viewer.open) fallback.hidden=false }
-viewer.querySelector('a[href="#enroll"]')!.addEventListener('click',()=>viewer.close())
+viewer.querySelector('.video-links a')!.addEventListener('click',()=>viewer.close())
 viewer.onclose = () => {
   player.pause()
   player.removeAttribute('src')
