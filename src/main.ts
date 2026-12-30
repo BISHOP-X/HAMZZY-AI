@@ -1,4 +1,5 @@
 import { demos } from './course.js'
+import { auth } from './auth'
 
 function get<T extends HTMLElement = HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector)
@@ -7,6 +8,13 @@ function get<T extends HTMLElement = HTMLElement>(selector: string): T {
 }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+auth.onAuthStateChange((_event, session) => {
+  document.querySelectorAll<HTMLAnchorElement>('a[href="/checkout/#signin"], a[data-account]').forEach(link=>{
+    link.dataset.account = ''
+    link.href = session ? '/checkout/' : '/checkout/#signin'
+    link.textContent = session ? 'My account' : 'Sign in'
+  })
+})
 const compare = get('.compare')
 const wipe = get<HTMLInputElement>('#wipe')
 const examples = {

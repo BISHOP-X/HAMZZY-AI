@@ -22,13 +22,16 @@ main:has(#account:not([hidden])) { padding-top:clamp(22px,4vh,48px) }
 #account { margin-inline:auto; max-width:460px; padding:clamp(24px,3.5vw,36px); background:white; border-radius:22px; box-shadow:0 8px 32px #3112760a }
 #account h1 { font-size:clamp(40px,10vw,49px); margin:.24em 0 .2em }
 main h1:focus { outline:none }
-.switch,.preview-status { font-size:16px; line-height:1.4; color:var(--muted) }
-.switch a,#edit-account,.entry button { color:var(--accent); font-weight:650; padding-block:12px }
-.preview-status { margin:-8px 0 20px }
-.notice { color:var(--muted); font-size:14px; line-height:1.4; margin:18px 0 14px; text-wrap:pretty }
-.notice strong { color:var(--ink) }
-#google { display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; gap:11px; border-radius:12px; border:1px solid #cec6dd; background:white; font-weight:620 }
-#google:hover { border-color:var(--accent) }
+.switch,.identity { font-size:16px; line-height:1.4; color:var(--muted) }
+.switch a,#sign-out,.entry button { color:var(--accent); font-weight:650; padding-block:12px }
+.identity { margin:-8px 0 20px }
+.identity { overflow-wrap:anywhere }
+.notice { text-align:center; margin-top:14px; font-size:14px; color:var(--muted) }
+.notice a { display:inline-block; padding:8px; text-decoration:underline; text-underline-offset:3px }
+#google-button { display:grid; place-items:center; min-height:44px; margin:24px 0 0; font-size:14px; color:var(--muted); text-align:center }
+#google-button[aria-busy="true"] { pointer-events:none; opacity:.6 }
+#account button:disabled { opacity:.65; cursor:wait }
+#account[hidden],#review[hidden] { display:none }
 .or { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--muted); margin:17px 0 }
 .or:before,.or:after { content:""; flex:1; height:1px; background:var(--line) }
 #account form { display:grid; gap:16px }

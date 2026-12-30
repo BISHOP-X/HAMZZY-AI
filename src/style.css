@@ -127,7 +127,12 @@ ol,ul { list-style:none; padding:0 }
 .checkout { width:100%; margin:24px 0 12px }
 .price .fine { font-size:clamp(13px,.98vw,16px); line-height:1.5 }
 footer { border-top:1px solid var(--line); padding-block:48px }
-footer div { gap:32px }
+footer div { gap:12px 24px; flex-wrap:wrap; justify-content:flex-end }
+.policy { width:min(660px, 100% - 2 * var(--gutter)); margin:48px auto 80px; line-height:1.6; font-size:17px }
+.policy h1 { font-size:clamp(38px,6vw,66px); margin-bottom:32px }
+.policy h2 { font-size:24px; margin:28px 0 8px; letter-spacing:-.025em }
+.policy a,.policy-back { color:var(--accent); text-decoration:underline; text-underline-offset:3px }
+.policy p+p { margin-top:16px }
 footer a { min-height:44px; font-size:clamp(14px,1.1vw,20px) }
 footer .brand { font-size:22px }
 dialog { color:var(--ink); background:white; border:none; border-radius:18px; padding:0; width:min(94vw,450px); max-height:94dvh; overscroll-behavior:contain }
@@ -212,7 +217,7 @@ dialog::backdrop { background:#13052aca }
   summary { font-size:17px; line-height:1.35 }
   summary i { width:15px; height:15px }
   footer { align-items:start; flex-direction:column; gap:22px; padding-block:36px calc(105px + env(safe-area-inset-bottom)) }
-  footer div { gap:18px; flex-wrap:wrap }
+  footer div { gap:6px 18px; justify-content:flex-start }
   .dock { display:flex; position:fixed; bottom:0; inset-inline:0; z-index:2; padding:11px var(--gutter) max(11px,env(safe-area-inset-bottom)); background:#fffffff5; border-top:1px solid var(--line); backdrop-filter:blur(16px); transform:translateY(102%); visibility:hidden; transition:transform .37s var(--ease),visibility .37s; font-size:20px; font-weight:680 }
   .dock.visible { visibility:visible; transform:none }
   .dock small { display:block; font-size:12px; font-weight:450; color:var(--muted); margin-top:2px }

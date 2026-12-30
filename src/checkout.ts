@@ -1,3 +1,6 @@
+import { auth } from './auth'
+import { loadGoogle, forgetSelection } from './google'
+
 function get<T extends HTMLElement = HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector)
   if (!el) throw new Error('Missing element ' + selector)
@@ -10,7 +13,13 @@ const form = get<HTMLFormElement>('#account form')
 const email = get<HTMLInputElement>('#email')
 const password = get<HTMLInputElement>('#password')
 const confirmPassword = get<HTMLInputElement>('#confirm')
-const google = get<HTMLButtonElement>('#google')
+const google = get('#google-button')
+const authError = get('#auth-error')
+const orderError = get('#order-error')
+const signOut = get<HTMLButtonElement>('#sign-out')
+let signedIn = false
+let googleLoaded = false
+let busy = false
 const submit = get<HTMLButtonElement>('button[type="submit"]')
 const fields = [email, password, confirmPassword]
 const toggles = form.querySelectorAll<HTMLButtonElement>('button[aria-controls]')
@@ -35,6 +44,7 @@ function errorFor(field: HTMLInputElement) {
     if (!email.validity.valid || !domain?.includes('.') || local.startsWith('.') ||
       local.endsWith('.') || local.includes('..')) return 'Enter an email like you@example.com.'
   }
+  if (field === password && !confirmPassword.disabled && field.value.length < 6) return 'Use at least 6 characters.'
   if (field === confirmPassword && field.value !== password.value) return 'The passwords don’t match.'
   return ''
 }
@@ -74,22 +84,55 @@ function showAccount(focus = true) {
   link.href = signin ? '#signup' : '#signin'
   link.textContent = signin ? 'Create an account' : 'Sign in'
   get('#confirmation').hidden = confirmPassword.disabled = signin
+  password.autocomplete = signin ? 'current-password' : 'new-password'
+  password.placeholder = signin ? '' : 'At least 6 characters'
   password.enterKeyHint = signin ? 'go' : 'next'
   submit.textContent = signin ? 'Sign in and continue' : 'Sign up and continue'
   document.title = (signin ? 'Sign in' : 'Join the class') + ' | Hamzzy AI Academy'
+  authError.textContent = ''
   changeStep(false,focus)
+  if (!googleLoaded) {
+    googleLoaded = true
+    loadGoogle(google,action => void authenticate(action,true))
+  }
 }
 
-// This preview never authenticates a buyer or grants course access.
-function previewOrder(usingGoogle: boolean) {
-  clearSecrets()
-  email.value = ''
-  get('.preview-status').textContent = usingGoogle
-    ? 'Google sign-in isn’t connected yet. You’re viewing a sample order.'
-    : 'This is a sample order. No account details were saved.'
-  document.title = 'Checkout preview | Hamzzy AI Academy'
-  changeStep(true)
+function explain(error: unknown, googleAttempt: boolean) {
+  const {code,status} = (error ?? {}) as {code?:string,status?:number}
+  if (status === 429) return 'Too many attempts. Please wait a minute and try again.'
+  if (!navigator.onLine || status === 0) return 'Check your connection and try again.'
+  switch (code) {
+    case 'user_already_exists':
+    case 'email_exists': return 'This email is already registered. Choose Sign in above.'
+    case 'email_address_invalid':
+    case 'validation_failed': return 'Check the email address and try again.'
+    case 'weak_password': return 'Try a stronger password with at least 6 characters.'
+    case 'invalid_credentials': return 'Check your email and password, or continue with Google.'
+    default: return googleAttempt ? 'Google sign-in failed. Please try again or use email.' : 'Couldn’t sign you in. Please try again.'
+  }
 }
+
+async function authenticate(action: () => Promise<void>, googleAttempt=false) {
+  if (busy || signedIn) return
+  submit.disabled = busy = true
+  google.inert = true
+  google.setAttribute('aria-busy','true')
+  authError.textContent = ''
+  const label = submit.textContent
+  submit.textContent = 'One moment…'
+  try {
+    await action()
+  } catch (error) {
+    authError.textContent = explain(error,googleAttempt)
+    authError.scrollIntoView({block:'nearest'})
+  } finally {
+    submit.disabled = busy = false
+    google.inert = false
+    google.removeAttribute('aria-busy')
+    if (submit.textContent === 'One moment…') submit.textContent = label
+  }
+}
+
 form.onsubmit = event => {
   event.preventDefault()
   let firstInvalid: HTMLInputElement | undefined
@@ -99,15 +142,55 @@ form.onsubmit = event => {
     setError(field,error)
     if (error && !firstInvalid) firstInvalid = field
   }
-  if (firstInvalid) firstInvalid.focus()
-  else previewOrder(false)
+  if (firstInvalid) return firstInvalid.focus()
+  void authenticate(async () => {
+    const credentials = {email:email.value.trim(),password:password.value}
+    const {data,error} = confirmPassword.disabled
+      ? await auth.signInWithPassword(credentials)
+      : await auth.signUp(credentials)
+    if (error) throw error
+    if (!data.session) throw new Error('No session')
+  })
 }
-google.onclick = () => previewOrder(true)
-get('#edit-account').onclick = () => showAccount()
-window.addEventListener('hashchange',() => showAccount())
+
+signOut.onclick = async () => {
+  signOut.disabled = true
+  orderError.textContent = ''
+  try {
+    forgetSelection()
+    const {error} = await auth.signOut({scope:'local'})
+    if (error) throw error
+  } catch {
+    orderError.textContent = 'Couldn’t sign out. Check your connection and try again.'
+  } finally {
+    signOut.disabled = false
+  }
+}
+
+// The checkout summary is informational. A session does not imply payment or course access.
+auth.onAuthStateChange((event, session) => {
+  const initial = event === 'INITIAL_SESSION'
+  if (session) {
+    get('#identity').textContent = session.user.email ?? 'Student'
+    if (!signedIn) {
+      clearSecrets()
+      email.value = ''
+      orderError.textContent = ''
+      document.title = 'Checkout | Hamzzy AI Academy'
+      changeStep(true,!initial)
+    }
+    signedIn = true
+  } else if (initial || event === 'SIGNED_OUT') {
+    signedIn = false
+    get('#identity').textContent = ''
+    if (!initial) history.replaceState(null,'','#signin')
+    showAccount(!initial)
+    submit.disabled = false
+  }
+})
+window.addEventListener('hashchange',() => { if (!signedIn) showAccount() })
 window.addEventListener('pagehide',() => {
   email.value = ''
   clearSecrets()
 })
-showAccount(false)
-google.disabled = submit.disabled = false
+window.addEventListener('pageshow',event=>{ if (event.persisted) location.reload() })

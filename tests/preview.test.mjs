@@ -4,7 +4,45 @@ import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import { demos, price } from '../src/course.js'
 
-test('academy preview', async t=>{
+// No test runner should submit fixture passwords to the live project.
+async function stubAuth(page) {
+  const calls=[]
+  const user={id:'test-user',email:'alex+class@studio.example.com.ng',aud:'authenticated',app_metadata:{},user_metadata:{}}
+  const session={access_token:'test-access',refresh_token:'test-refresh',expires_in:3600,token_type:'bearer',user}
+  await page.route('https://*.supabase.co/auth/v1/**',async route=>{
+    const request=route.request()
+    const u=new URL(request.url())
+    const action=u.searchParams.get('grant_type') ?? u.pathname.split('/').pop()
+    calls.push(action)
+    if(action==='logout') return route.fulfill({status:204})
+    if(action==='user') return route.fulfill({json:user})
+    const body=request.postDataJSON()
+    if(action==='password' && body.password==='wrong-password')
+      return route.fulfill({status:400,json:{code:400,error_code:'invalid_credentials',msg:'Invalid login credentials'}})
+    if(action==='id_token'){
+      assert.equal(body.provider,'google')
+      assert.equal(body.id_token,'test-google')
+      assert.ok(body.nonce)
+    }
+    return route.fulfill({json:session})
+  })
+  await page.route('https://accounts.google.com/gsi/client',route=>route.fulfill({
+    contentType:'application/javascript',
+    body:`window.google={accounts:{id:{
+      initialize(options){this.config=options},
+      disableAutoSelect(){},
+      renderButton(parent){
+        const b=document.createElement('button')
+        b.textContent='Continue with Google'
+        b.onclick=()=>this.config.callback({credential:'test-google'})
+        parent.append(b)
+      }
+    }}}`
+  }))
+  return calls
+}
+
+test('academy sign-up and checkout', async t=>{
   let url = process.env.ACADEMY_URL
   if (!url) {
     const server = await preview({preview:{host:'127.0.0.1',port:5198}})
@@ -17,16 +55,16 @@ test('academy preview', async t=>{
       const browser=await engine.launch(engine===chromium && process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL}: {})
       t.after(()=>browser.close())
       const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,reducedMotion:'reduce'})
+      const calls=await stubAuth(page)
       const errors=[]
       page.setDefaultTimeout(15000)
       page.on('pageerror', e=>errors.push(e.message))
       const videos = []
       const external = []
-      const submissions = []
       page.on('request',r=>{
         if(r.url().includes('.mp4')) videos.push(r.url())
-        if(new URL(r.url()).origin!==new URL(url).origin) external.push(r.url())
-        if(r.method()!=='GET' || ['fetch','xhr'].includes(r.resourceType())) submissions.push(r.resourceType())
+        const origin=new URL(r.url()).origin
+        if(![new URL(url).origin,'https://ccwfguuwzdvnchyouvcu.supabase.co','https://accounts.google.com'].includes(origin)) external.push(origin)
       })
       await page.goto(url,{waitUntil:'domcontentloaded', timeout:25000})
       const el = selector=>page.locator(selector)
@@ -60,7 +98,7 @@ test('academy preview', async t=>{
       assert.deepEqual(videos,[])
       await press('.hero .cta')
       await page.waitForURL(new URL('/checkout/',url).href)
-      await el('#google:enabled').waitFor()
+      await el('#google-button button').waitFor()
       assert.equal(await el('#review').isVisible(),false)
       assert.equal(await el('input:visible').count(),3)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
@@ -81,6 +119,7 @@ test('academy preview', async t=>{
       assert.equal(await el('#review').isVisible(),false)
       await press('[aria-controls="password"]')
       assert.equal(await el('#password').getAttribute('type'),'text')
+      assert.deepEqual(calls,[])
       await el('#confirm').fill('example-only')
       await press(proceed)
       await el('.total strong').waitFor()
@@ -88,31 +127,43 @@ test('academy preview', async t=>{
       assert.match(await el('#payment-title').textContent(),/aren’t open yet/)
       assert.equal(await el('input:visible, a[href^="http"]').count(),0)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
-      assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0)
-      assert.equal(page.url(),new URL('/checkout/',url).href)
-      await press('#edit-account')
-      for (const id of ['email','password','confirm']) assert.equal(await el('#'+id).inputValue(),'')
-      assert.equal(await el('#password').getAttribute('type'),'password')
-      await press('.switch a')
+      assert.equal(calls[0],'signup')
+      await page.reload()
+      await el('#identity').waitFor()
+      assert.equal(await el('#identity').textContent(),'alex+class@studio.example.com.ng')
+      await press('.back')
+      await page.getByRole('link',{name:'My account',exact:true}).first().waitFor()
+      await press('.mast .sign-in')
+      await press('#sign-out')
+      await el('#email').waitFor()
       await el('#confirmation').waitFor({state:'hidden'})
       assert.equal(await el('input:visible').count(),2)
       await el('#email').fill('buyer@example.org')
+      await el('#password').fill('wrong-password')
+      await press(proceed)
+      await el('#auth-error:not(:empty)').waitFor()
+      assert.equal(await el('#review').isVisible(),false)
       await el('#password').fill('example-only')
       await press(proceed)
       await el('#review').waitFor()
-      await press('#edit-account')
+      await press('#sign-out')
       await press('.switch a')
       await el('#confirm').waitFor()
-      await press('#google')
-      assert.match(await el('.preview-status').textContent(),/Google sign-in/)
+      await press('#google-button button')
+      await el('#review').waitFor()
+      assert.ok(calls.includes('id_token'))
+      await press('#sign-out')
+      await el('#email').waitFor()
       await press('.back')
       await page.waitForURL(new URL('/#enroll',url).href)
       await press('.mast .sign-in')
       await page.waitForURL(new URL('/checkout/#signin',url).href)
-      await el('#google:enabled').waitFor()
+      await el('#google-button button').waitFor()
       assert.equal(await el('#confirmation').isVisible(),false)
-      await press('#google')
-      await press('.payment a')
+      await press('#google-button button')
+      await press('#sign-out')
+      await el('#account').waitFor()
+      await page.goto(new URL('/#videos',url).href)
       await page.waitForURL(new URL('/#videos',url).href)
       await el('.demo').first().waitFor()
       if(phone) {
@@ -154,7 +205,7 @@ test('academy preview', async t=>{
       await press('.checkout')
       await page.waitForURL(new URL('/checkout/',url).href)
       await el('#confirm').waitFor()
-      assert.deepEqual(submissions,[])
+      assert.ok(calls.includes('logout'))
       assert.deepEqual(external,[])
       assert.deepEqual(errors,[])
     })
