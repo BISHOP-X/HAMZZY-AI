@@ -49,7 +49,7 @@ export function loadGoogle(target: HTMLElement, run: (action: () => Promise<void
       let pending: number | undefined
       const fit = () => {
         const width = Math.min(400, target.clientWidth)
-        if (!width || width === rendered) return
+        if (!width || (width === rendered && target.childElementCount)) return
         try {
           target.replaceChildren()
           id.renderButton(target,{

@@ -175,6 +175,9 @@ auth.onAuthStateChange((event, session) => {
   if (session) {
     get('#identity').textContent = session.user.email ?? 'Student'
     if (!signedIn) {
+      // Remove the Google iframe before hiding its parent. The resize observer
+      // renders a fresh button when the account form becomes visible again.
+      google.replaceChildren()
       clearSecrets()
       email.value = ''
       orderError.textContent = ''
