@@ -122,8 +122,6 @@ ol,ul { list-style:none; padding:0 }
 .price { padding:clamp(23px,2.75vw,46px); border-radius:15px; background:white; color:var(--ink); text-align:center }
 .price>div { display:flex; justify-content:center; align-items:center; gap:.8em; font-size:clamp(14px,1.18vw,20px) }
 .price strong { font-size:2.35em; letter-spacing:-.045em }
-.price s { color:var(--muted) }
-.price small { color:var(--accent); font-size:.88em; font-weight:650 }
 .price p { font-size:clamp(15px,1.15vw,20px); margin-top:8px }
 .checkout { width:100%; margin:24px 0 12px }
 .price .fine { font-size:clamp(13px,.98vw,16px); line-height:1.5 }

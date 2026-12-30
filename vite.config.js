@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import { chapters, questions, demos, checkout, classroom } from './src/course.js'
+import { chapters, questions, demos, checkout, classroom, price } from './src/course.js'
 
 const num = i => String(i).padStart(2, '0')
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>'
@@ -7,8 +7,8 @@ const brand = `<a href="#top" aria-label="Hamzzy AI Academy home" class="brand">
   <img src="/mark.svg" width="42" height="36" alt=""><span>HAMZZY<small>AI ACADEMY</small></span></a>`
 const nav = `<a href="#videos">Watch videos</a><a href="#curriculum">Lessons</a><a href="#faq">FAQs</a>`
 const parts = {
-  brand, nav, classroom, checkout: checkout.replaceAll('&','&amp;'),
-  enroll: `<a href="#enroll" class="cta">Join the class · ₦6,000 ${icon('diagonal')}</a>`,
+  brand, nav, classroom, price, checkout: checkout.replaceAll('&','&amp;'),
+  enroll: `<a href="#enroll" class="cta">Join the class · ${price} ${icon('diagonal')}</a>`,
   videos: demos.map(({id,title,duration})=>`
     <button class="demo" data-video="${id}" aria-label="Watch: ${title}, ${duration}">
       <span class="poster">

@@ -1,4 +1,5 @@
-// Public offer and ordering from the creator's enrollment page.
+// The external checkout plan is priced separately in Nestuge.
+export const price = '₦30,000'
 export const checkout = 'https://nestuge.com/checkout?currency=NGN&items=%5B%7B%22id%22%3A%22pr_mx64htkxxlsczxs5uhuxohmvfszum%22%2C%22type%22%3A%22registration%22%2C%22plan%22%3A%22pl_mx64lo8heptcfg78eu63kdshgnboi%22%2C%22count%22%3A1%2C%22affiliate%22%3Anull%7D%5D&redirectUrl=https%3A%2F%2Fnestuge.com%2Fhamzyghana%3Fcurrency%3DNGN'
 export const classroom = 'https://nestuge.com/login?redirect=%2Fpurchases'
 export const demos = [

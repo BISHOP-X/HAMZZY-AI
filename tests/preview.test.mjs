@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
-import { checkout, classroom, demos } from '../src/course.js'
+import { checkout, classroom, demos, price } from '../src/course.js'
 
 test('academy preview', async t=>{
   let url = process.env.ACADEMY_URL
@@ -30,6 +30,10 @@ test('academy preview', async t=>{
       await page.waitForFunction(()=>document.querySelector('.before').naturalWidth>0)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
       assert.equal(await el('.checkout').getAttribute('href'),checkout)
+      for(const selector of ['.hero .cta', '.price strong', '.dock div', '#navigation .cta']) {
+        assert.ok((await el(selector).textContent()).includes(price),selector)
+      }
+      assert.equal(await el('.price s').count(),0)
       assert.equal(await el('.student-login').getAttribute('href'),classroom)
       assert.equal(await el('.chapter li').count(),22)
       assert.equal(await el('.demo').count(),2)
