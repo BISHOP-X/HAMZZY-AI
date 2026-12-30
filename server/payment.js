@@ -43,8 +43,15 @@ function validLink(link,id) {
   return link === 'https://pocketfi.ng/checkout/'+id || link === 'https://pocketfi.ng/checkout/'+encodeURIComponent(id)
 }
 
-async function record(db,student,reference,channel,amount) {
-  return db.record({student,reference,channel,kobo:amount,admitted:amount===coursePriceNGN*100})
+async function record(db,student,reference,channel,amount,details) {
+  // Access is based on the gross amount. The student never pays a markup here.
+  const receipt=await db.record({student,reference,channel,kobo:amount,admitted:amount===coursePriceNGN*100})
+  const fee=kobo(details.fee)
+  const net=kobo(details.settlement_amount)
+  // Report only the settlement arithmetic, without references or customer details.
+  console.info('Payment confirmed', {channel, feeKobo:fee, netKobo:net,
+    deductedFromGross:fee!=null && net!=null ? amount===fee+net : null})
+  return receipt
 }
 
 async function confirmCard(db,order,config,post) {
@@ -63,7 +70,7 @@ async function confirmCard(db,order,config,post) {
   if (!success(data.status)) return
   const amount=kobo(data.amount)
   if (!amount) throw Error('Invalid amount')
-  return record(db,student,card_id,'card',amount)
+  return record(db,student,card_id,'card',amount,data)
 }
 
 const access = (receipt,invite)=>receipt.admitted ?
@@ -71,7 +78,8 @@ const access = (receipt,invite)=>receipt.admitted ?
 
 export function configuration(env=process.env) {
   return {business:env.POCKETFI_BUSINESS_ID,token:env.POCKETFI_API_TOKEN,secret:env.POCKETFI_SECRET,
-    invite:env.CLASS_INVITE,open:env.PAYMENTS_ENABLED==='true',key:env.ACADEMY_LEDGER_KEY}
+    invite:env.CLASS_INVITE,open:env.PAYMENTS_ENABLED==='true',
+    advance:env.PAYMENTS_ENABLED==='advance',key:env.ACADEMY_LEDGER_KEY}
 }
 
 export async function checkout(req,config=configuration(),db=ledger(config.key),auth=authenticate,post=send) {
@@ -86,7 +94,8 @@ export async function checkout(req,config=configuration(),db=ledger(config.key),
     if (!['status','bank','card'].includes(action)) return problem(400,'input')
     const student=user.id
     const {business,token,secret,invite}=config
-    const enabled=Boolean(config.open && inviteOK(invite) && business && secret && token)
+    const ready=inviteOK(invite)
+    const enabled=Boolean(((config.open && ready) || (config.advance && (!invite || ready))) && business && secret && token)
     if (!config.key) return enabled ? unavailable() : respond({state:'closed'})
     const receipt=await db.receipt(student)
     if (receipt) return access(receipt,invite)
@@ -98,7 +107,7 @@ export async function checkout(req,config=configuration(),db=ledger(config.key),
     if (!enabled) return respond({state:'closed'})
     order ??= await db.open(student)
     const status = ()=>respond({
-      state:'ready',
+      state:'ready',awaitingInvite:!ready,
       bank:order.bank_number ? {number:order.bank_number,name:order.holder,bank:order.bank_name} : null,
       cardPending:Boolean(order.card_id),
       preparing:Boolean((order.bank_started && !order.bank_number) || (order.card_started && !order.card_id))
@@ -167,7 +176,7 @@ export async function webhook(req,config=configuration(),db=ledger(config.key)) 
     if (!amount || !validText(transaction?.reference) || !numberOK(account)) return problem(400,'receipt')
     const student=(await db.byNumber(account))?.student
     if (!student) return unavailable()
-    await record(db,student,transaction.reference,'bank',amount)
+    await record(db,student,transaction.reference,'bank',amount,order)
     return respond({status:'ok'})
   } catch (err) { return err instanceof SyntaxError ? problem(400,'json') : unavailable() }
 }

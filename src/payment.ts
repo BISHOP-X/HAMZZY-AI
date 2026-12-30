@@ -7,6 +7,7 @@ type Result = {
   state:'ready'|'closed'|'paid'|'review'|'redirect'
   bank?:{ number:string, bank:string, name:string }
   cardPending?:boolean
+  awaitingInvite?:boolean
   preparing?:boolean
   invite?:string
   url?:string
@@ -62,6 +63,7 @@ export function startCheckout(user:User) {
     const transfer=next==='bank' && !!current?.bank
     const resume=next==='card' && !!current?.cardPending
     show('transfer',transfer)
+    show('card-total',next==='card')
     show('resume',resume)
     show('payer',!transfer && !resume)
     text('pay',next==='bank'?'Get my account number':'Pay '+price+' by card ↗')
@@ -99,8 +101,8 @@ export function startCheckout(user:User) {
       opener.textContent='Payment confirmed'
       title.innerHTML='My <em>class.</em>'
       document.querySelector<HTMLElement>('.total')!.hidden=true
-      text('payment-title',result.invite?'Your class is ready':'Your payment is confirmed')
-      text('pay-note',result.invite?'Open the private class on Telegram. You can come back here anytime.':'Contact us for your private class link. Don’t pay again.')
+      text('payment-title',result.invite?'Your class is ready':'Your place is saved')
+      text('pay-note',result.invite?'Open the private class on Telegram. You can come back here anytime.':'Your payment is confirmed. Come back to My account for the Telegram link when the class opens. You won’t need to pay again.')
       if (result.invite) {
         for (const link of links) link.href=result.invite
         show('join',true)
@@ -109,6 +111,7 @@ export function startCheckout(user:User) {
       return
     }
     text('payment-title','How would you like to pay?')
+    if (result.awaitingInvite) text('pay-note','You’re booking a place in advance. The Telegram link isn’t available yet. It will appear in My account when the class opens.')
     if (result.bank) {
       text('number',result.bank.number)
       text('bank-name',result.bank.bank)

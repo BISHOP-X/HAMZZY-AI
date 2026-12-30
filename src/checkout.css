@@ -24,7 +24,7 @@ main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.
 .methods [aria-pressed=true] { background:#eee5ff; color:#5617bb; border-color:var(--accent); box-shadow:inset 0 0 0 .5px var(--accent) }
 .names { grid-template-columns:1fr 1fr }
 #payer,#transfer { text-align:left; margin-top:14px }
-#payer p,#transfer p,#pending,#assistance { font-size:15px; margin:14px auto }
+#payer p,#transfer p,#pending,#assistance,#card-total { font-size:15px; margin:14px auto }
 #payer input { display:block; margin-top:6px; width:100%; padding:12px; background:white; color:var(--ink); font:inherit; font-size:16px; font-weight:450; border:1px solid #dcd5eb; border-radius:10px }
 #payer label { min-width:0; margin-bottom:14px }
 .payment .cta,#success .cta { border-radius:14px; font-size:17px; min-height:54px; padding:14px }
@@ -49,6 +49,7 @@ main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.
 }
 .payment p,.help { color:var(--muted); line-height:1.45; text-align:center }
 .payment p { max-width:24em; margin:10px auto 22px; text-wrap:balance; font-size:17px }
+#payment-title + #pay-note:not(:empty):has(+ #methods:not([hidden])) { color:#432169; background:#f1eaff; border-radius:12px; padding:12px 14px; margin:14px auto; max-width:none; font-size:15px }
 .cta { width:100% }
 .help { font-size:15px }
 .help a { display:inline-block }
