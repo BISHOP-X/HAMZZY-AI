@@ -3,6 +3,8 @@ body { background:#f8f6ff; min-height:100svh }
 .back,.help a { color:var(--accent); font-weight:600; padding:12px 0 }
 main { width:min(510px,100% - 2 * var(--gutter)); margin:auto; padding:clamp(32px,6vh,80px) 0 max(36px,env(safe-area-inset-bottom)); animation:arrive .4s var(--ease) }
 main h1 { font-size:clamp(44px,9vw,64px); margin:.2em 0 .5em }
+#order-title em,#success h2 em { margin-left:.08em }
+main:has(#review:not([hidden])) { padding-top:clamp(22px,3.5vh,48px) }
 .order { --inset:clamp(16px,5vw,28px); border-radius:20px; overflow:hidden; background:white; box-shadow:0 8px 28px #3112760b }
 .course,.total { display:flex; align-items:center; padding:var(--inset); gap:clamp(14px,4vw,22px) }
 .course { color:white; background:#371175 }
@@ -13,6 +15,38 @@ main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.
 .total strong { font-size:clamp(27px,7.5vw,36px); letter-spacing:-.04em }
 .total small { display:block; color:var(--muted); font-size:14px; margin-top:4px; font-weight:450 }
 .payment { margin:32px 0 20px; text-align:center }
+.payment [hidden],#review [hidden] { display:none }
+.payment :empty:is(p) { display:none }
+.payment button:disabled { cursor:wait; opacity:.54 }
+.methods,.names { display:grid; grid-template-columns:1.35fr 1fr; gap:10px }
+.methods { margin-top:18px }
+.methods button { display:flex; gap:8px; align-items:center; justify-content:center; font-size:16px; font-weight:620; min-height:54px; border:1px solid #dcd5eb; background:white; border-radius:14px; transition:background .2s,color .2s }
+.methods [aria-pressed=true] { background:#eee5ff; color:#5617bb; border-color:var(--accent); box-shadow:inset 0 0 0 .5px var(--accent) }
+.names { grid-template-columns:1fr 1fr }
+#payer,#transfer { text-align:left; margin-top:14px }
+#payer p,#transfer p,#pending,#assistance { font-size:15px; margin:14px auto }
+#payer input { display:block; margin-top:6px; width:100%; padding:12px; background:white; color:var(--ink); font:inherit; font-size:16px; font-weight:450; border:1px solid #dcd5eb; border-radius:10px }
+#payer label { min-width:0; margin-bottom:14px }
+.payment .cta,#success .cta { border-radius:14px; font-size:17px; min-height:54px; padding:14px }
+.slip { padding:16px 20px 20px; border-radius:18px; background:#371175; color:white; overflow-wrap:anywhere }
+.digits { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; font-size:clamp(24px,7vw,34px); font-variant-numeric:tabular-nums; letter-spacing:.015em }
+#copy { background:#ffffff21; font-size:14px; font-weight:620; border-radius:10px; padding:12px 14px }
+#bank-name { display:block; color:#e1cdfc; font-size:15px; padding:14px 0 5px; border-top:1px dashed #ffffff47; text-transform:capitalize }
+#resume { margin-top:18px }
+#check,#later,#assistance a { color:var(--accent); font-weight:640; padding:12px 0 }
+#check { width:100%; background:white; border-radius:12px; border:1px solid var(--line); min-height:48px }
+#pay-error:not(:empty) { margin:12px auto; font-size:15px }
+#success { text-align:center; padding:32px clamp(18px,6vw,32px) 16px; max-width:calc(100% - 28px) }
+.stamp { display:grid; place-items:center; border-radius:50%; width:68px; height:68px; background:#ede4ff; color:var(--accent); margin:0 auto 20px; font-size:34px }
+#success .eyebrow { justify-content:center }
+#success h2 { margin:12px 0; font-size:50px }
+#success h2+p { color:var(--muted); line-height:1.45; margin-bottom:22px }
+#later { margin-top:6px }
+@media(max-width:360px) {
+  .methods button { font-size:14px; gap:5px }
+  .slip { padding:14px }
+  .payment .cta,#success .cta { font-size:16px }
+}
 .payment p,.help { color:var(--muted); line-height:1.45; text-align:center }
 .payment p { max-width:24em; margin:10px auto 22px; text-wrap:balance; font-size:17px }
 .cta { width:100% }

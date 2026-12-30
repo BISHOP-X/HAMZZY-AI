@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
+import { projectUrl, publishableKey } from './project.js'
 
-// Public browser configuration for Hamzzy AI Academy only.
 const backend = createClient(
-  'https://ccwfguuwzdvnchyouvcu.supabase.co',
-  'sb_publishable_Vwo8MhrDUGRj-xHR-a9NEA_s0n0O-Bn',
+  projectUrl,
+  publishableKey,
   {
     auth: {
       persistSession: true,

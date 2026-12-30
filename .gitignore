@@ -4,3 +4,4 @@ dist/
 .qa/
 .env*
 *.log
+supabase/.temp/

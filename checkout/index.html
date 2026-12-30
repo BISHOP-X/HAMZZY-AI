@@ -75,12 +75,51 @@
         </div>
       </section>
       <section class="payment" aria-labelledby="payment-title">
-        <h2 id="payment-title">Payments aren’t open yet</h2>
-        <p>You can watch Hamzzy’s two free videos while you wait.</p>
-        <a class="cta" href="/#videos">Watch free videos
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
-        </a>
+        <h2 id="payment-title" tabindex="-1">Checking your order…</h2>
+        <p id="pay-note" role="status"></p>
+        <div id="methods" hidden>
+          <div class="methods" role="group" aria-label="How to pay">
+            <button id="bank" type="button" aria-pressed="true">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v1H3zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>Bank transfer
+            </button>
+            <button id="card" type="button" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Card
+            </button>
+          </div>
+          <form id="payer" hidden>
+            <p>Use your name as it appears on your ID.</p>
+            <div class="names">
+              <label>First name<input id="first" required autocomplete="given-name" maxlength="60"></label>
+              <label>Last name<input id="last" required autocomplete="family-name" maxlength="60"></label>
+            </div>
+            <label>Phone number<input id="phone" type="tel" required autocomplete="tel" placeholder="0801 234 5678" maxlength="20"></label>
+            <button type="submit" class="cta" id="pay"></button>
+          </form>
+          <div id="transfer" hidden>
+            <p>Send <strong>{{price}}</strong> once to your personal account below.</p>
+            <div class="slip">
+              <div class="digits"><strong id="number"></strong><button type="button" id="copy">Copy</button></div>
+              <span id="bank-name"></span>
+              <strong id="holder"></strong>
+            </div>
+          </div>
+          <button class="cta" id="resume" hidden>Continue card payment ↗</button>
+          <p id="pending" hidden>Waiting for confirmation. If you’ve paid, don’t pay again.</p>
+        </div>
+        <p class="error" id="pay-error" role="alert"></p>
+        <button type="button" id="check" hidden>Check payment</button>
+        <a class="cta" href="/#videos" id="free" hidden>Watch free videos →</a>
+        <a class="cta join" id="join" target="_blank" rel="noreferrer" hidden>Join the Telegram class ↗</a>
+        <p id="assistance" hidden>Need help? <a href="https://t.me/hamzzytechteam" target="_blank" rel="noreferrer">Message Hamzzy’s team</a></p>
       </section>
+      <dialog id="success" aria-labelledby="success-heading">
+        <div class="stamp" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></div>
+        <p class="eyebrow">Payment confirmed</p>
+        <h2 id="success-heading">You’re <em>in.</em></h2>
+        <p>Open Telegram to join Hamzzy’s private class. You’ll find this link in My account whenever you need it.</p>
+        <a class="cta join" target="_blank" rel="noreferrer">Join the Telegram class ↗</a>
+        <button id="later" type="button">I’ll join later</button>
+      </dialog>
       <p class="help"><button id="sign-out" type="button">Sign out</button> · <a href="/#faq">Read the FAQs</a></p>
     </section>
   </main>

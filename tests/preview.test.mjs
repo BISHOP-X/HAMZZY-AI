@@ -20,6 +20,7 @@ async function stubAuth(page) {
     if(action==='password' && body.password==='wrong-password')
       return route.fulfill({status:400,json:{code:400,error_code:'invalid_credentials',msg:'Invalid login credentials'}})
     if(action==='id_token'){
+      user.app_metadata.provider='google'
       assert.equal(body.provider,'google')
       assert.equal(body.id_token,'test-google')
       assert.ok(body.nonce)
@@ -57,6 +58,22 @@ test('academy sign-up and checkout', async t=>{
       t.after(()=>browser.close())
       const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,reducedMotion:'reduce'})
       const calls=await stubAuth(page)
+      let checkout={state:'closed'}
+      let created=0
+      const hosted='https://pocketfi.ng/checkout/PFI|qa-fixture'
+      await page.route('https://pocketfi.ng/**',route=>route.fulfill({contentType:'text/html',body:'<p>Hosted checkout fixture</p>'}))
+      await page.route('**/api/checkout',route=>{
+        const body=route.request().postDataJSON()
+        assert.equal(route.request().headers().authorization,'Bearer test-access')
+        if(body.action==='card') return route.fulfill({json:{state:'redirect',url:hosted}})
+        if(body.action==='bank'){
+          created++
+          assert.equal(body.first,'alex')
+          assert.equal(body.last,'Smith')
+          checkout={state:'ready',bank:{number:'0123456789',bank:'Demo Bank',name:'Alex Smith'}}
+        }
+        return route.fulfill({json:checkout})
+      })
       const errors=[]
       page.setDefaultTimeout(15000)
       page.on('pageerror', e=>errors.push(e.message))
@@ -65,7 +82,7 @@ test('academy sign-up and checkout', async t=>{
       page.on('request',r=>{
         if(r.url().includes('.mp4')) videos.push(r.url())
         const origin=new URL(r.url()).origin
-        if(![new URL(url).origin,'https://ccwfguuwzdvnchyouvcu.supabase.co','https://accounts.google.com'].includes(origin)) external.push(origin)
+        if(decodeURI(r.url())!==hosted && ![new URL(url).origin,'https://ccwfguuwzdvnchyouvcu.supabase.co','https://accounts.google.com'].includes(origin)) external.push(origin)
       })
       await page.goto(url,{waitUntil:'domcontentloaded', timeout:25000})
       const el = selector=>page.locator(selector)
@@ -118,7 +135,7 @@ test('academy sign-up and checkout', async t=>{
       assert.equal(await el('#review').isVisible(),false)
       assert.equal(await el('input:visible').count(),3)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
-      const proceed = 'button[type="submit"]'
+      const proceed = '#account button[type="submit"]'
       await press(proceed)
       assert.equal(await el('input[aria-invalid="true"]').count(),3)
       await el('#password').fill('example-only')
@@ -141,8 +158,9 @@ test('academy sign-up and checkout', async t=>{
       await el('.total strong').waitFor()
       assert.equal(await el('.total strong').textContent(),price)
       assert.equal(await el('#google-button button').count(),0)
+      await el('#free').waitFor()
       assert.match(await el('#payment-title').textContent(),/aren’t open yet/)
-      assert.equal(await el('input:visible, a[href^="http"]').count(),0)
+      assert.equal(await el('input:visible, a[href^="http"]:visible, .join[href]').count(),0)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
       assert.equal(calls[0],'signup')
       await page.reload()
@@ -170,15 +188,62 @@ test('academy sign-up and checkout', async t=>{
       await press('#google-button button')
       await el('#review').waitFor()
       assert.ok(calls.includes('id_token'))
+      checkout={state:'ready'}
+      await page.reload()
+      await el('#methods').waitFor()
+      assert.equal(await el('#identity').textContent(),'alex+class@studio.example.com.ng')
+      await press('#card')
+      assert.match(await el('#pay').textContent(),/by card/)
+      await press('#bank')
+      await el('#last').fill('Smith')
+      await el('#phone').fill('08010000000')
+      if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/form-'+width+'.png',fullPage:true})
+      await press('#pay')
+      await el('#transfer').waitFor()
+      assert.equal(await el('#number').textContent(),'0123456789')
+      await page.reload()
+      await el('#transfer').waitFor()
+      assert.equal(created,1)
+      assert.equal(await el('.join[href]').count(),0)
+      assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
+      if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/bank-'+width+'.png',fullPage:true})
+      checkout={state:'paid',invite:'https://t.me/+test_fixture_only'}
+      await press('#check')
+      await el('#success[open]').waitFor()
+      if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/success-'+width+'.png'})
+      assert.equal(await el('#success .join').getAttribute('href'),checkout.invite)
+      await press('#later')
+      await page.reload()
+      await el('#join').waitFor()
+      assert.equal(await el('#success').isVisible(),false)
+      assert.equal(await el('#join').getAttribute('href'),checkout.invite)
       await press('#sign-out')
       await el('#email').waitFor()
+      assert.equal(await el('.join[href]').count(),0)
+      checkout={state:'closed'}
       await press('.back')
       await page.waitForURL(new URL('/#enroll',url).href)
       await press('.mast .sign-in')
       await page.waitForURL(new URL('/checkout/#signin',url).href)
       await el('#google-button button').waitFor()
       assert.equal(await el('#confirmation').isVisible(),false)
+      checkout={state:'ready'}
       await press('#google-button button')
+      await el('#review').waitFor()
+      await el('#card').waitFor()
+      await press('#card')
+      await el('#last').fill('Smith')
+      await el('#phone').fill('08010000000')
+      await press('#pay')
+      await page.getByText('Hosted checkout fixture').waitFor()
+      checkout={state:'ready',cardPending:true}
+      await page.goto(new URL('/checkout/?return=card&status=success',url).href)
+      await el('#resume').waitFor()
+      assert.equal(await el('.join[href]').count(),0)
+      checkout={state:'paid',invite:'https://t.me/+test_fixture_only'}
+      await press('#check')
+      await el('#success[open]').waitFor()
+      await press('#later')
       await press('#sign-out')
       await el('#account').waitFor()
       await page.goto(new URL('/#videos',url).href)

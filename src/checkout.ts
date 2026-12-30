@@ -1,4 +1,5 @@
 import { auth } from './auth'
+import { startCheckout } from './payment'
 import { loadGoogle, forgetSelection } from './google'
 
 function get<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -21,7 +22,7 @@ let signedIn = false
 let googleSession = false
 let googleLoaded = false
 let busy = false
-const submit = get<HTMLButtonElement>('button[type="submit"]')
+const submit = get<HTMLButtonElement>('#account button[type="submit"]')
 const fields = [email, password, confirmPassword]
 const toggles = form.querySelectorAll<HTMLButtonElement>('button[aria-controls]')
 
@@ -168,11 +169,17 @@ signOut.onclick = async () => {
   }
 }
 
-// The checkout summary is informational. A session does not imply payment or course access.
+let stopCheckout: (()=>void) | undefined
+let activeStudent = ''
 auth.onAuthStateChange((event, session) => {
   const initial = event === 'INITIAL_SESSION'
   googleSession = session?.user.app_metadata.provider === 'google'
   if (session) {
+    if (session.user.id !== activeStudent) {
+      stopCheckout?.()
+      activeStudent = session.user.id
+      stopCheckout = startCheckout(session.user)
+    }
     get('#identity').textContent = session.user.email ?? 'Student'
     if (!signedIn) {
       // Remove the Google iframe before hiding its parent. The resize observer
@@ -186,6 +193,9 @@ auth.onAuthStateChange((event, session) => {
     }
     signedIn = true
   } else if (initial || event === 'SIGNED_OUT') {
+    stopCheckout?.()
+    stopCheckout = undefined
+    activeStudent = ''
     signedIn = false
     get('#identity').textContent = ''
     if (!initial) history.replaceState(null,'','#signin')

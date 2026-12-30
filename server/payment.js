@@ -1,0 +1,173 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { coursePriceNGN } from '../src/course.js'
+import { authenticate, ledger } from './ledger.js'
+
+const returnUrl = 'https://hamzzy-ai.vercel.app/checkout/?return=card'
+const respond = (data,status=200)=>Response.json(data,{status,headers:{
+  'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'
+}})
+const problem = (status,code)=>respond({error:code},status)
+const unavailable = ()=>problem(503,'unavailable')
+const validText = v=>typeof v==='string' && v.trim().length>0 && v.length<=200 && !/[\x00-\x1f\x7f]/.test(v)
+const numberOK = v=>typeof v==='string' && /^\d{10}$/.test(v)
+const inviteOK = v=>/^https:\/\/t\.me\/(?:\+|joinchat\/)[\w-]{8,128}$/.test(v)
+const currencyOK = v=>v==null || v==='NGN'
+const success = v=>typeof v==='string' && ['success','successful','completed','paid'].includes(v.toLowerCase())
+
+function kobo(value) {
+  if (!['string','number'].includes(typeof value)) return null
+  const parts = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(String(value))
+  return parts ? Number(parts[1])*100 + Number((parts[2]||'').padEnd(2,'0')) : null
+}
+function details(data) {
+  const clean = v=>typeof v==='string' ? v.trim().replace(/\s+/g,' ') : ''
+  const first_name=clean(data?.first), last_name=clean(data?.last)
+  const phone=clean(data?.phone).replace(/[ ()-]/g,'').replace(/^\+?234/,'0')
+  if (![first_name,last_name].every(n=>/^\p{L}[\p{L}\p{M} ’'-]{0,59}$/u.test(n)) ||
+    !/^0[789]\d{9}$/.test(phone)) return null
+  return {first_name,last_name,phone}
+}
+
+async function send(token,route,body) {
+  const response = await fetch('https://api.pocketfi.ng/api/v1/'+route,{
+    method:'POST', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
+    redirect:'error',signal:AbortSignal.timeout(12000),body:JSON.stringify(body)
+  })
+  if (response.status===422) return {invalid:true}
+  if (!response.ok) throw Error('Payment service unavailable')
+  return response.json()
+}
+
+function validLink(link,id) {
+  if (!validText(id) || !/^PFI\|[A-Za-z0-9_-]+$/.test(id) || !validText(link)) return false
+  return link === 'https://pocketfi.ng/checkout/'+id || link === 'https://pocketfi.ng/checkout/'+encodeURIComponent(id)
+}
+
+async function record(db,student,reference,channel,amount) {
+  return db.record({student,reference,channel,kobo:amount,admitted:amount===coursePriceNGN*100})
+}
+
+async function confirmCard(db,order,config,post) {
+  const {student,card_id}=order
+  if (!card_id || !config.token || !await db.check(student,card_id)) return
+  const data = await post(config.token,'checkout/confirm',{payment_id:card_id})
+  if (data.payment_id!==card_id || !currencyOK(data.currency) ||
+    (data.business_id!=null && String(data.business_id)!==config.business)) throw Error('Invalid confirmation')
+  if (['expired','failed','cancelled'].includes(data.status)) {
+    await db.save(student,{card_started:null,card_id:null,card_link:null,checked_at:null},{card_id:'eq.'+card_id})
+    order.card_id=null
+    order.card_link=null
+    order.card_started=null
+    return
+  }
+  if (!success(data.status)) return
+  const amount=kobo(data.amount)
+  if (!amount) throw Error('Invalid amount')
+  return record(db,student,card_id,'card',amount)
+}
+
+const access = (receipt,invite)=>receipt.admitted ?
+  respond(inviteOK(invite)?{state:'paid',invite}:{state:'paid'}) : respond({state:'review'})
+
+export function configuration(env=process.env) {
+  return {business:env.POCKETFI_BUSINESS_ID,token:env.POCKETFI_API_TOKEN,secret:env.POCKETFI_SECRET,
+    invite:env.CLASS_INVITE,open:env.PAYMENTS_ENABLED==='true',key:env.ACADEMY_LEDGER_KEY}
+}
+
+export async function checkout(req,config=configuration(),db=ledger(config.key),auth=authenticate,post=send) {
+  if (req.method!=='POST') return problem(405,'method')
+  try {
+    if (!req.headers.get('content-type')?.startsWith('application/json') ||
+      Number(req.headers.get('content-length'))>4096) return problem(400,'input')
+    const user=await auth(req)
+    if (!user) return problem(401,'session')
+    const body=await req.json().catch(()=>null)
+    const action=body?.action
+    if (!['status','bank','card'].includes(action)) return problem(400,'input')
+    const student=user.id
+    const {business,token,secret,invite}=config
+    const enabled=Boolean(config.open && inviteOK(invite) && business && secret && token)
+    if (!config.key) return enabled ? unavailable() : respond({state:'closed'})
+    const receipt=await db.receipt(student)
+    if (receipt) return access(receipt,invite)
+    let order=await db.find(student)
+    if (order?.card_id) {
+      const paid=await confirmCard(db,order,config,post)
+      if (paid) return access(paid,invite)
+    }
+    if (!enabled) return respond({state:'closed'})
+    order ??= await db.open(student)
+    const status = ()=>respond({
+      state:'ready',
+      bank:order.bank_number ? {number:order.bank_number,name:order.holder,bank:order.bank_name} : null,
+      cardPending:Boolean(order.card_id),
+      preparing:Boolean((order.bank_started && !order.bank_number) || (order.card_started && !order.card_id))
+    })
+    if (action==='status' || (action==='bank' && order.bank_number)) return status()
+    if (action==='card' && order.card_id) {
+      if (!validLink(order.card_link,order.card_id)) return unavailable()
+      return respond({state:'redirect',url:order.card_link})
+    }
+    const info=details(body)
+    if (!info) return problem(422,'details')
+    if (!await db.claim(student,action)) return problem(409,'preparing')
+    const latest=await db.receipt(student)
+    if (latest) return access(latest,invite)
+    const common={...info,email:user.email}
+    const bank=action==='bank'
+    const result=bank ?
+      await post(token,'virtual-accounts/create',{...common,businessId:business,bank:'paga'}) :
+      await post(token,'checkout/request',{...common,business_id:business,amount:String(coursePriceNGN),redirect_link:returnUrl})
+    if (result.invalid || result.status===false || result.status==='error') {
+      await db.save(student,{[action+'_started']:null})
+      return problem(422,'details')
+    }
+    if (bank) {
+      const info=result.banks?.[0]
+      if (result.status!==true || String(result.businessId)!==business || !numberOK(info?.accountNumber)
+        || !validText(info.accountName) || !validText(info.bankName)) return unavailable()
+      order=await db.save(student,{bank_number:info.accountNumber,holder:info.accountName,bank_name:info.bankName})
+      if (!order) return unavailable()
+      return status()
+    }
+    if (result.status!=='success'||!validLink(result.payment_link,result.payment_id)) return unavailable()
+    if (!await db.save(student,{card_id:result.payment_id,card_link:result.payment_link})) return unavailable()
+    return respond({state:'redirect',url:result.payment_link})
+  } catch { return unavailable() }
+}
+
+export async function webhook(req,config=configuration(),db=ledger(config.key)) {
+  if (req.method==='GET') return respond({status:'ok'})
+  if (req.method!=='POST') return problem(405,'method')
+  if (!config.secret || !config.business || !config.key) return unavailable()
+  const signature=['pocketfi_signature','http_pocketfi_signature','x-pocketfi-signature','pocketfi-signature','x-webhook-signature','x-signature','signature']
+    .map(k=>req.headers.get(k)).find(Boolean)
+  if (!/^[a-f0-9]{128}$/i.test(signature)) return problem(401,'signature')
+  try {
+    const mac=createHmac('sha512',config.secret)
+    let size=0
+    const chunks=[]
+    if (!req.body) return problem(400,'empty')
+    for await (const chunk of req.body) {
+      size+=chunk.length
+      if (size>65536) return problem(413,'size')
+      mac.update(chunk)
+      chunks.push(chunk)
+    }
+    if (!timingSafeEqual(mac.digest(),Buffer.from(signature,'hex'))) return problem(401,'signature')
+    const data=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const {transaction,order,account_number:account}=data
+    if (String(data.customer?.businessId)!==config.business) return problem(403,'business')
+    // The documented successful bank receipt has no status. Never accept a negative or unknown event.
+    if ([data,transaction,order].some(item=>(item?.status!=null && !success(item.status)) ||
+      !currencyOK(item?.currency) || item?.reversed || item?.refunded) ||
+      (data.event!=null && !['payment.success','transaction.success','payment.completed'].includes(data.event)))
+      return respond({status:'ignored'})
+    const amount=kobo(order?.amount)
+    if (!amount || !validText(transaction?.reference) || !numberOK(account)) return problem(400,'receipt')
+    const student=(await db.byNumber(account))?.student
+    if (!student) return unavailable()
+    await record(db,student,transaction.reference,'bank',amount)
+    return respond({status:'ok'})
+  } catch (err) { return err instanceof SyntaxError ? problem(400,'json') : unavailable() }
+}
