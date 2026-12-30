@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { coursePriceNGN } from '../src/course.js'
 import { authenticate, ledger } from './ledger.js'
 
-const returnUrl = 'https://hamzzy-ai.vercel.app/checkout/?return=card'
+const returnUrl = 'https://hamzzyacademy.com/checkout/?return=card'
 const respond = (data,status=200)=>Response.json(data,{status,headers:{
   'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'
 }})

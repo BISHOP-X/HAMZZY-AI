@@ -92,7 +92,7 @@ test('card uses saved ID and server price regardless of callback parameters',asy
     assert.equal(data.amount,'30000')
     assert.equal(data.business_id,'42')
     assert.equal(data.email,'alex@example.org')
-    assert.equal(data.redirect_link,'https://hamzzy-ai.vercel.app/checkout/?return=card')
+    assert.equal(data.redirect_link,'https://hamzzyacademy.com/checkout/?return=card')
     return card
   })
   assert.equal(start.url,card.payment_link)

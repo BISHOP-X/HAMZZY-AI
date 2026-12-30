@@ -1,12 +1,12 @@
 # Hamzzy checkout
 
-The production site is https://hamzzy-ai.vercel.app. The Academy uses its own Supabase project. Never point these functions at a storefront database.
+The production site is https://hamzzyacademy.com. The Academy uses its own Supabase project. Never point these functions at a storefront database.
 
 ## Activation
 
 * Use production-only sensitive Vercel variables. The API bearer token is POCKETFI_API_TOKEN, the webhook signing secret is POCKETFI_SECRET and the merchant identifier is POCKETFI_BUSINESS_ID. Keep secrets out of Vite and local build output.
 * ACADEMY_LEDGER_KEY is a separate random 32-byte key encoded as hex. Only the SHA-256 digest of the text is stored in the two payment table policies. Rotate both policies in a migration when rotating that key. No service role is required.
-* Register https://hamzzy-ai.vercel.app/api/webhook for this business in the merchant dashboard. Confirm signature delivery, account mapping, card availability, final status and the gross amount with authorized test payments before opening sales. A successful GET only shows the endpoint is reachable.
+* Register https://hamzzyacademy.com/api/webhook for this business in the merchant dashboard. Confirm signature delivery, account mapping, card availability, final status and the gross amount with authorized test payments before opening sales. A successful GET only shows the endpoint is reachable.
 * Set CLASS_INVITE to the private Telegram invite and PAYMENTS_ENABLED to true only when ready. Redeploy to pick up variable changes. To pause new sales, disable that flag and redeploy. Leave the invite and webhook configured so existing students can return and pending receipts can settle.
 * Run npm run build and npm test. Set CHROME_CHANNEL to chrome to use installed Chrome. ACADEMY_URL can target production. The tests intercept browser sign-in and payments and use local fixtures for server tests.
 
