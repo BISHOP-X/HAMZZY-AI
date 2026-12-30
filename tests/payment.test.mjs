@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
 import { checkout, webhook } from '../server/payment.js'
 
-const config={open:true,business:'42',token:'fixture',secret:randomUUID(),key:'fixture',invite:'https://t.me/+test_fixture_only'}
+const config={open:true,business:'42',token:'fixture',secret:randomUUID(),key:'fixture',invite:'https://t.me/+test_fixture_only',contact:'08010000000'}
 const student=randomUUID()
 const bank={bankName:'Demo Bank',accountName:'Alex Smith',accountNumber:'0123456789'}
 const card={status:'success',payment_id:'PFI|fixture',payment_link:'https://pocketfi.ng/checkout/PFI|fixture'}
 const auth=async()=>({id:student,email:'alex@example.org'})
-const body={first:'Alex',last:'Smith',phone:'+234 801 000 0000',student:'wrong',amount:1,email:'wrong'}
+const body={first:'wrong',last:'wrong',phone:'wrong',student:'wrong',amount:1,email:'wrong'}
 function fixture() {
   let order={student},receipt
   const db={
@@ -57,7 +57,7 @@ test('parallel requests claim one permanent account and reuse it',async()=>{
   const create=async(_,path,request)=>{
     count++
     assert.equal(path,'virtual-accounts/create')
-    assert.deepEqual(request,{first_name:'Alex',last_name:'Smith',phone:'08010000000',email:'alex@example.org',businessId:'42',bank:'paga'})
+    assert.deepEqual(request,{first_name:'alex',last_name:'User',phone:config.contact,email:'alex@example.org',businessId:'42',bank:'paga'})
     return {status:true,businessId:42,banks:[bank]}
   }
   const responses=await Promise.all([call('bank',create),call('bank',create)])
@@ -92,6 +92,9 @@ test('card uses saved ID and server price regardless of callback parameters',asy
     assert.equal(data.amount,'30000')
     assert.equal(data.business_id,'42')
     assert.equal(data.email,'alex@example.org')
+    assert.equal(data.first_name,'alex')
+    assert.equal(data.last_name,'User')
+    assert.equal(data.phone,config.contact)
     assert.equal(data.redirect_link,'https://hamzzyacademy.com/checkout/?return=card')
     return card
   })

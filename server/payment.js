@@ -19,19 +19,20 @@ function kobo(value) {
   const parts = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(String(value))
   return parts ? Number(parts[1])*100 + Number((parts[2]||'').padEnd(2,'0')) : null
 }
-function details(data) {
-  const clean = v=>typeof v==='string' ? v.trim().replace(/\s+/g,' ') : ''
-  const first_name=clean(data?.first), last_name=clean(data?.last)
-  const phone=clean(data?.phone).replace(/[ ()-]/g,'').replace(/^\+?234/,'0')
-  if (![first_name,last_name].every(n=>/^\p{L}[\p{L}\p{M} ’'-]{0,59}$/u.test(n)) ||
-    !/^0[789]\d{9}$/.test(phone)) return null
-  return {first_name,last_name,phone}
+function details(email,phone) {
+  // Only a display label. Neither the label nor the shared contact identifies an order.
+  const local=email.split('@')[0].split('+')[0]
+  const parts=local.normalize('NFKD').replace(/\p{M}/gu,'').split(/[^a-z0-9]+/i).filter(Boolean)
+  const first_name=parts.shift() || 'User'
+  const last_name=parts.join(' ') || 'User'
+  if (typeof phone!=='string' || !/^0[789]\d{9}$/.test(phone)) return null
+  return {first_name,last_name,phone,email}
 }
 
 async function send(token,route,body) {
   const response = await fetch('https://api.pocketfi.ng/api/v1/'+route,{
     method:'POST', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},
-    redirect:'error',signal:AbortSignal.timeout(12000),body:JSON.stringify(body)
+    redirect:'error',signal:AbortSignal.timeout(route==='checkout/confirm'?10000:25000),body:JSON.stringify(body)
   })
   if (response.status===422) return {invalid:true}
   if (!response.ok) throw Error('Payment service unavailable')
@@ -39,8 +40,13 @@ async function send(token,route,body) {
 }
 
 function validLink(link,id) {
-  if (!validText(id) || !/^PFI\|[A-Za-z0-9_-]+$/.test(id) || !validText(link)) return false
-  return link === 'https://pocketfi.ng/checkout/'+id || link === 'https://pocketfi.ng/checkout/'+encodeURIComponent(id)
+  if (!validText(id) || !/^[A-Za-z0-9_|-]+$/.test(id) || !validText(link)) return false
+  try {
+    const url=new URL(link)
+    return ['https://pocketfi.ng','https://www.pocketfi.ng'].includes(url.origin) &&
+      !url.username && !url.password && !url.search && !url.hash &&
+      decodeURIComponent(url.pathname)==='/checkout/'+id
+  } catch { return false }
 }
 
 async function record(db,student,reference,channel,amount,details) {
@@ -79,7 +85,8 @@ const access = (receipt,invite)=>receipt.admitted ?
 export function configuration(env=process.env) {
   return {business:env.POCKETFI_BUSINESS_ID,token:env.POCKETFI_API_TOKEN,secret:env.POCKETFI_SECRET,
     invite:env.CLASS_INVITE,open:env.PAYMENTS_ENABLED==='true',
-    advance:env.PAYMENTS_ENABLED==='advance',key:env.ACADEMY_LEDGER_KEY}
+    advance:env.PAYMENTS_ENABLED==='advance',key:env.ACADEMY_LEDGER_KEY,
+    contact:env.CHECKOUT_CONTACT_PHONE?.trim()}
 }
 
 export async function checkout(req,config=configuration(),db=ledger(config.key),auth=authenticate,post=send) {
@@ -117,12 +124,11 @@ export async function checkout(req,config=configuration(),db=ledger(config.key),
       if (!validLink(order.card_link,order.card_id)) return unavailable()
       return respond({state:'redirect',url:order.card_link})
     }
-    const info=details(body)
-    if (!info) return problem(422,'details')
+    const common=details(user.email,config.contact)
+    if (!common) return unavailable()
     if (!await db.claim(student,action)) return problem(409,'preparing')
     const latest=await db.receipt(student)
     if (latest) return access(latest,invite)
-    const common={...info,email:user.email}
     const bank=action==='bank'
     const result=bank ?
       await post(token,'virtual-accounts/create',{...common,businessId:business,bank:'paga'}) :

@@ -4,6 +4,8 @@ The production site is https://hamzzyacademy.com. The Academy uses its own Supab
 
 ## Activation
 
+* Set CHECKOUT_CONTACT_PHONE on the server for both payment methods. It is a single shared placeholder following Active Store’s setup. Never use it for authentication, customer contact, order matching or proof of identity. The payment display name comes from the email prefix. The provider documents customer contact details and legal names for virtual accounts. Confirm acceptance of the shared contact and labels with the provider.
+
 * Use production-only sensitive Vercel variables. The API bearer token is POCKETFI_API_TOKEN, the webhook signing secret is POCKETFI_SECRET and the merchant identifier is POCKETFI_BUSINESS_ID. Keep secrets out of Vite and local build output.
 * ACADEMY_LEDGER_KEY is a separate random 32-byte key encoded as hex. Only the SHA-256 digest of the text is stored in the two payment table policies. Rotate both policies in a migration when rotating that key. No service role is required.
 * Register https://hamzzyacademy.com/api/webhook for this business in the merchant dashboard. Confirm signature delivery, account mapping, card availability, final status and the gross amount with authorized test payments before opening sales. A successful GET only shows the endpoint is reachable.

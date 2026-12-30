@@ -79,23 +79,14 @@
         <p id="pay-note" role="status"></p>
         <div id="methods" hidden>
           <div class="methods" role="group" aria-label="How to pay">
-            <button id="bank" type="button" aria-pressed="true">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v1H3zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>Bank transfer
+            <button id="bank" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v1H3zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg><span id="bank-label">Pay by bank transfer</span>
             </button>
-            <button id="card" type="button" aria-pressed="false">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Card
+            <button id="card" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span id="card-label">Pay by card</span>
             </button>
           </div>
-          <p id="card-total" hidden>Check that the total is {{price}} before paying. If it’s higher, stop and message Hamzzy’s team.</p>
-          <form id="payer" hidden>
-            <p>Use your name as it appears on your ID.</p>
-            <div class="names">
-              <label>First name<input id="first" required autocomplete="given-name" maxlength="60"></label>
-              <label>Last name<input id="last" required autocomplete="family-name" maxlength="60"></label>
-            </div>
-            <label>Phone number<input id="phone" type="tel" required autocomplete="tel" placeholder="0801 234 5678" maxlength="20"></label>
-            <button type="submit" class="cta" id="pay"></button>
-          </form>
+          <p id="card-total">Only approve {{price}} at checkout.</p>
           <div id="transfer" hidden>
             <p>Send <strong>{{price}}</strong> once to your personal account below.</p>
             <div class="slip">
@@ -104,7 +95,6 @@
               <strong id="holder"></strong>
             </div>
           </div>
-          <button class="cta" id="resume" hidden>Continue card payment ↗</button>
           <p id="pending" hidden>Waiting for confirmation. If you’ve paid, don’t pay again.</p>
         </div>
         <p class="error" id="pay-error" role="alert"></p>

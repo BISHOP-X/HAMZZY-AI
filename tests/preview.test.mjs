@@ -64,12 +64,11 @@ test('academy sign-up and checkout', async t=>{
       await page.route('https://pocketfi.ng/**',route=>route.fulfill({contentType:'text/html',body:'<p>Hosted checkout fixture</p>'}))
       await page.route('**/api/checkout',route=>{
         const body=route.request().postDataJSON()
+        assert.deepEqual(Object.keys(body),['action'])
         assert.equal(route.request().headers().authorization,'Bearer test-access')
         if(body.action==='card') return route.fulfill({json:{state:'redirect',url:hosted}})
         if(body.action==='bank'){
           created++
-          assert.equal(body.first,'alex')
-          assert.equal(body.last,'Smith')
           checkout={state:'ready',bank:{number:'0123456789',bank:'Demo Bank',name:'Alex Smith'}}
         }
         return route.fulfill({json:checkout})
@@ -192,13 +191,10 @@ test('academy sign-up and checkout', async t=>{
       await page.reload()
       await el('#methods').waitFor()
       assert.equal(await el('#identity').textContent(),'alex+class@studio.example.com.ng')
-      await press('#card')
-      assert.match(await el('#pay').textContent(),/by card/)
-      await press('#bank')
-      await el('#last').fill('Smith')
-      await el('#phone').fill('08010000000')
+      assert.equal(await el('#methods input').count(),0)
+      assert.match(await el('#card').textContent(),/by card/)
       if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/form-'+width+'.png',fullPage:true})
-      await press('#pay')
+      await press('#bank')
       await el('#transfer').waitFor()
       assert.equal(await el('#number').textContent(),'0123456789')
       await page.reload()
@@ -232,13 +228,10 @@ test('academy sign-up and checkout', async t=>{
       await el('#review').waitFor()
       await el('#card').waitFor()
       await press('#card')
-      await el('#last').fill('Smith')
-      await el('#phone').fill('08010000000')
-      await press('#pay')
       await page.getByText('Hosted checkout fixture').waitFor()
       checkout={state:'ready',cardPending:true}
       await page.goto(new URL('/checkout/?return=card&status=success',url).href)
-      await el('#resume').waitFor()
+      await page.getByRole('button',{name:/Continue card payment/}).waitFor()
       assert.equal(await el('.join[href]').count(),0)
       checkout={state:'paid',invite:'https://t.me/+test_fixture_only'}
       await press('#check')
