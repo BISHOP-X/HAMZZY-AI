@@ -18,6 +18,7 @@ const authError = get('#auth-error')
 const orderError = get('#order-error')
 const signOut = get<HTMLButtonElement>('#sign-out')
 let signedIn = false
+let googleSession = false
 let googleLoaded = false
 let busy = false
 const submit = get<HTMLButtonElement>('button[type="submit"]')
@@ -157,7 +158,7 @@ signOut.onclick = async () => {
   signOut.disabled = true
   orderError.textContent = ''
   try {
-    forgetSelection()
+    if (googleSession) forgetSelection()
     const {error} = await auth.signOut({scope:'local'})
     if (error) throw error
   } catch {
@@ -170,6 +171,7 @@ signOut.onclick = async () => {
 // The checkout summary is informational. A session does not imply payment or course access.
 auth.onAuthStateChange((event, session) => {
   const initial = event === 'INITIAL_SESSION'
+  googleSession = session?.user.app_metadata.provider === 'google'
   if (session) {
     get('#identity').textContent = session.user.email ?? 'Student'
     if (!signedIn) {

@@ -28,7 +28,7 @@ main h1:focus { outline:none }
 .identity { overflow-wrap:anywhere }
 .notice { text-align:center; margin-top:14px; font-size:14px; color:var(--muted) }
 .notice a { display:inline-block; padding:8px; text-decoration:underline; text-underline-offset:3px }
-#google-button { display:grid; place-items:center; min-height:44px; margin:24px 0 0; font-size:14px; color:var(--muted); text-align:center }
+#google-button { display:grid; place-items:center; grid-template-columns:minmax(0,1fr); overflow:clip; min-height:44px; margin:24px 0 0; font-size:14px; color:var(--muted); text-align:center }
 #google-button[aria-busy="true"] { pointer-events:none; opacity:.6 }
 #account button:disabled { opacity:.65; cursor:wait }
 #account[hidden],#review[hidden] { display:none }

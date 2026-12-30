@@ -44,11 +44,25 @@ export function loadGoogle(target: HTMLElement, run: (action: () => Promise<void
           if (!data.session) throw new Error('No Google session')
         })
       })
-      target.replaceChildren()
-      id.renderButton(target,{
-        type:'standard', text:'continue_with', size:'large', theme:'outline',
-        width:Math.min(400, target.clientWidth || 300)
-      })
+      // Google fixes the iframe width at render time. Refit it after orientation changes.
+      let rendered = 0
+      let pending: number | undefined
+      const fit = () => {
+        const width = Math.min(400, target.clientWidth)
+        if (!width || width === rendered) return
+        try {
+          target.replaceChildren()
+          id.renderButton(target,{
+            type:'standard', text:'continue_with', size:'large', theme:'outline', width
+          })
+          rendered = width
+        } catch { fallback() }
+      }
+      fit()
+      new ResizeObserver(() => {
+        window.clearTimeout(pending)
+        pending = window.setTimeout(fit,120)
+      }).observe(target)
     } catch { fallback() }
   }
   document.head.append(script)

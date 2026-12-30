@@ -31,9 +31,10 @@ async function stubAuth(page) {
     body:`window.google={accounts:{id:{
       initialize(options){this.config=options},
       disableAutoSelect(){},
-      renderButton(parent){
+      renderButton(parent,{width}){
         const b=document.createElement('button')
         b.textContent='Continue with Google'
+        b.style.width=width+'px'
         b.onclick=()=>this.config.callback({credential:'test-google'})
         parent.append(b)
       }
@@ -106,6 +107,12 @@ test('academy sign-up and checkout', async t=>{
       await press('.hero .cta')
       await page.waitForURL(new URL('/checkout/',url).href)
       await el('#google-button button').waitFor()
+      await page.setViewportSize({width:320,height:640})
+      await page.waitForFunction(()=>{
+        const slot=document.querySelector('#google-button')
+        return slot.querySelector('button').offsetWidth===slot.clientWidth && document.body.scrollWidth===320
+      })
+      await page.setViewportSize({width,height})
       assert.doesNotMatch(await el('body').textContent(),/22 (video )?lessons/i)
       assert.equal(await el('.course p').textContent(),paymentNote)
       assert.equal(await el('#review').isVisible(),false)
