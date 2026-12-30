@@ -1,13 +1,12 @@
 import { defineConfig } from 'vite'
-import { chapters, questions, demos, price } from './src/course.js'
+import { topics, paymentNote, questions, demos, price } from './src/course.js'
 
-const num = i => String(i).padStart(2, '0')
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>'
 const brand = `<a href="/#top" aria-label="Hamzzy AI Academy home" class="brand">
   <img src="/mark.svg" width="42" height="36" alt=""><span>HAMZZY<small>AI ACADEMY</small></span></a>`
 const nav = `<a href="#videos">Watch videos</a><a href="#curriculum">Lessons</a><a href="#faq">FAQs</a>`
 const parts = {
-  brand, nav, price,
+  brand, nav, price, paymentNote,
   enroll: `<a href="/checkout/" class="cta">Join the class · ${price} ${icon('diagonal')}</a>`,
   videos: demos.map(({id,title,duration})=>`
     <button class="demo" data-video="${id}" aria-label="Watch: ${title}, ${duration}">
@@ -17,14 +16,7 @@ const parts = {
       </span>
       <span class="caption">${title}</span>
     </button>`).join(''),
-  curriculum: chapters.map(({title, lessons}, i) => {
-    const first = 1 + chapters.slice(0, i).flatMap(c => c.lessons).length
-    return `<details class="chapter">
-      <summary><span><small>Lessons ${num(first)} – ${num(first+lessons.length-1)}</small>${title}</span><i></i></summary>
-      <ol start="${first}">${lessons.map(([name, copy], j) => `
-        <li id="module-${first+j}"><span>${num(first+j)}</span><div><h3>${name}</h3><p>${copy}</p></div></li>`).join('')}
-      </ol></details>`
-  }).join(''),
+  curriculum: topics.map(topic=>`<li>${icon('check')}${topic}</li>`).join(''),
   faq: questions.map(([question,answer])=>`
     <details><summary>${question}<i></i></summary><p>${answer}</p></details>`).join('')
 }

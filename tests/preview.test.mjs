@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
-import { demos, price } from '../src/course.js'
+import { demos, price, paymentNote, topics } from '../src/course.js'
 
 // No test runner should submit fixture passwords to the live project.
 async function stubAuth(page) {
@@ -78,10 +78,17 @@ test('academy sign-up and checkout', async t=>{
         assert.ok((await el(selector).textContent()).includes(price),selector)
       }
       assert.equal(await el('.price s').count(),0)
-      assert.equal(await el('.chapter li').count(),22)
+      assert.equal(await el('.topics li:visible').count(),8)
+      assert.deepEqual(await el('.topics li').allTextContents(),topics)
+      assert.equal(await el('.price p').first().textContent(),paymentNote)
+      assert.doesNotMatch(await el('body').textContent(),/22 (video )?lessons|weather|cartoons|three free tools/i)
+      assert.deepEqual(await el('[data-compare]').evaluateAll(els=>els.map(e=>e.dataset.compare)),['identity','car','outfit'])
+      assert.equal(await el('[data-compare][aria-pressed=true]').getAttribute('data-compare'),'identity')
+      assert.equal(await el('.before').getAttribute('src'),'/demos/identity-before.webp')
+      assert.equal(await el('.after').getAttribute('src'),'/demos/identity-after.webp')
       assert.equal(await el('.demo').count(),2)
       assert.equal(await el('iframe').count(),0)
-      for(const key of ['car','weather','outfit']) {
+      for(const key of ['car','outfit','identity']) {
         await press('[data-compare="'+key+'"]')
         await page.waitForFunction(k=>document.querySelector('.after').src.endsWith(k+'-after.webp'), key)
         const bounds = await el('#wipe').boundingBox()
@@ -99,6 +106,8 @@ test('academy sign-up and checkout', async t=>{
       await press('.hero .cta')
       await page.waitForURL(new URL('/checkout/',url).href)
       await el('#google-button button').waitFor()
+      assert.doesNotMatch(await el('body').textContent(),/22 (video )?lessons/i)
+      assert.equal(await el('.course p').textContent(),paymentNote)
       assert.equal(await el('#review').isVisible(),false)
       assert.equal(await el('input:visible').count(),3)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
@@ -176,10 +185,7 @@ test('academy sign-up and checkout', async t=>{
         await press('.back')
         await page.waitForURL(new URL('/#enroll',url).href)
       }
-      await press('#expand-all')
-      assert.equal(await el('.chapter[open]').count(),4)
-      await press('#expand-all')
-      assert.equal(await el('.chapter[open]').count(),0)
+      assert.equal(await el('.topics li:visible').count(),8)
       for (const {id} of demos) {
         await press('.demo[data-video="'+id+'"]')
         await el('#viewer').waitFor()
@@ -193,7 +199,18 @@ test('academy sign-up and checkout', async t=>{
         await press('#viewer .close')
         await page.waitForFunction(()=>!document.querySelector('video').hasAttribute('src'))
       }
-      await press('.trailer')
+      for(const [key,seconds] of [['car',13.8],['outfit',24.3],['identity',35.7]]) {
+        await press('[data-compare="'+key+'"]')
+        await page.waitForFunction(k=>document.querySelector('.after').src.endsWith(k+'-after.webp'),key)
+        await press('.trailer')
+        if(await el('video').evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))) {
+          await page.waitForFunction(start=>{
+            const v=document.querySelector('video')
+            return !v.paused && !v.seeking && v.currentTime>start && v.currentTime<start+3
+          },seconds)
+        }
+        if (key!=='identity') await press('#viewer .close')
+      }
       await press('#other')
       assert.ok((await el('video').getAttribute('src')).endsWith('photo.mp4'))
       await press('.video-links a')

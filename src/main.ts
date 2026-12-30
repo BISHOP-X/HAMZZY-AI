@@ -20,10 +20,11 @@ const wipe = get<HTMLInputElement>('#wipe')
 const examples = {
   outfit: ['Hamzzy in a red shirt', 'Hamzzy in a gold shirt'],
   car: ['A white car', 'A red Ferrari'],
-  weather: ['A sunny day', 'Snow falling in the same spot']
+  identity: ['Hamzzy in a red shirt before the swap', 'Hamzzy after an AI identity swap, wearing a black suit']
 }
 const buttons = document.querySelectorAll<HTMLButtonElement>('[data-compare]')
-let selected = 'outfit'
+const demoStart = { identity:35.7, car:13.8, outfit:24.3 }
+let selected: keyof typeof examples = 'identity'
 let cue: Animation | undefined
 
 function updateWipe() {
@@ -82,7 +83,7 @@ buttons.forEach(button=>button.onclick=async()=>{
   }
   if(selected!==key) return
   pictures.forEach(img=>get('.compare .'+img.className).replaceWith(img))
-  wipe.setAttribute('aria-label','Compare before and after changing the '+key)
+  wipe.setAttribute('aria-label',button.textContent!.trim()+' before and after')
   demonstrate()
 })
 
@@ -106,7 +107,7 @@ document.querySelectorAll('dialog').forEach(dialog=>{
 get('.hamburger').onclick = () => show(nav)
 nav.querySelectorAll('a').forEach(link=>link.onclick = () => nav.close())
 
-function playDemo(index: number) {
+function playDemo(index: number, start = 0) {
   const { id, title } = demos[index]
   const next = (index+1)%demos.length
   get('#video-name').textContent = title
@@ -115,6 +116,7 @@ function playDemo(index: number) {
   fallback.hidden = true
   fallback.href = '/demos/'+id+'.mp4'
   player.src = fallback.href
+  if (start) player.currentTime = start
   const track = document.createElement('track')
   track.kind='captions'
   track.srclang='en'
@@ -127,7 +129,10 @@ function playDemo(index: number) {
   player.play().catch(()=>{ /* The native controls remain available if autoplay is blocked. */ })
 }
 document.querySelectorAll<HTMLButtonElement>('[data-video]').forEach(button=>{
-  button.onclick = () => playDemo(demos.findIndex(d=>d.id===button.dataset.video))
+  button.onclick = () => playDemo(
+    demos.findIndex(d=>d.id===button.dataset.video),
+    button.classList.contains('trailer') ? demoStart[selected] : 0
+  )
 })
 player.onerror = () => { if(viewer.open) fallback.hidden=false }
 viewer.querySelector('.video-links a')!.addEventListener('click',()=>viewer.close())
@@ -138,30 +143,6 @@ viewer.onclose = () => {
   player.load()
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) player.pause() })
-
-const chapters = [...document.querySelectorAll<HTMLDetailsElement>('.chapter')]
-function openLesson(number: number) {
-  const lesson = document.getElementById('module-'+number)
-  if (!lesson) return
-  lesson.closest('details')!.open = true
-  lesson.tabIndex = -1
-  lesson.focus({preventScroll:true})
-}
-function handleLink() {
-  if(location.hash.startsWith('#module-')) openLesson(Number(location.hash.slice(8)))
-}
-handleLink()
-window.addEventListener('hashchange',handleLink)
-const all = get('#expand-all')
-function updateAll() {
-  all.textContent = chapters.every(ch=>ch.open) ? 'Hide all lessons' : 'Show all lessons'
-}
-chapters.forEach(chapter=>chapter.addEventListener('toggle',updateAll))
-all.onclick = () => {
-  const open = chapters.some(ch=>!ch.open)
-  chapters.forEach(ch=>ch.open = open)
-  updateAll()
-}
 
 const dock = get('.dock')
 const offer = get('.checkout')
