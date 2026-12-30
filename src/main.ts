@@ -1,4 +1,4 @@
-import { projects } from './course.js'
+import { demos } from './course.js'
 
 function get<T extends HTMLElement = HTMLElement>(selector: string): T {
   const found = document.querySelector<T>(selector)
@@ -7,59 +7,85 @@ function get<T extends HTMLElement = HTMLElement>(selector: string): T {
 }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-const mobile = matchMedia('(max-width: 759px)')
-const hero = get('.hero')
-const picture = get('picture')
-const image = get<HTMLImageElement>('picture img')
-const source = get<HTMLSourceElement>('picture source')
-const portrait = source.srcset
-const motion = get('.motion')
-let paused = false
-let scene = 0
-
-function syncMotion() {
-  const stop = paused || reduce.matches
-  hero.classList.toggle('paused',stop || document.hidden || !!document.querySelector('dialog[open]'))
-  motion.setAttribute('aria-label',stop ? 'Play motion' : 'Pause motion')
+const compare = get('.compare')
+const wipe = get<HTMLInputElement>('#wipe')
+const examples = {
+  outfit: ['Hamzzy in a red shirt', 'Hamzzy in a gold shirt'],
+  car: ['A white car', 'A red Ferrari'],
+  weather: ['A sunny day', 'Snow falling in the same spot']
 }
-motion.onclick = () => { paused = !paused; syncMotion() }
-reduce.onchange = syncMotion
-document.addEventListener('visibilitychange',syncMotion)
-syncMotion()
+const buttons = document.querySelectorAll<HTMLButtonElement>('[data-compare]')
+let selected = 'outfit'
+let cue: Animation | undefined
 
-let selection = 0
-async function changeScene(direction: number) {
-  const attempt = ++selection
-  const total = projects.length+1
-  const next = mobile.matches ? 0 : (scene + direction + total)%total
-  const url = next ? '/art/'+projects[next-1].art+'.webp' : '/art/concert.webp'
-  if (next || !mobile.matches) {
-    const loader = new Image()
-    loader.src = url
-    try { await loader.decode() } catch { return }
+function updateWipe() {
+  compare.style.setProperty('--split', wipe.value + '%')
+  wipe.setAttribute('aria-valuetext', wipe.value+'% original, '+(100-wipe.valueAsNumber)+'% AI')
+}
+function demonstrate() {
+  cue?.cancel()
+  wipe.value = '50'
+  updateWipe()
+  if(reduce.matches) return
+  // Animate both images in sync with the divider. A touch immediately takes over.
+  cue = compare.animate([
+    {'--split':'50%'}, {'--split':'76%'}, {'--split':'28%'}, {'--split':'50%'}
+  ], { duration:1800, delay:250, easing:'ease-in-out' })
+}
+wipe.oninput = () => {cue?.cancel();updateWipe()}
+wipe.onkeydown = () => cue?.cancel()
+// Make the whole picture draggable, even when the touch starts off the handle.
+function scrub(event: PointerEvent) {
+  const box=wipe.getBoundingClientRect()
+  wipe.value = String(Math.round(100*(event.clientX-box.left)/box.width))
+  updateWipe()
+}
+wipe.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return
+  event.preventDefault()
+  cue?.cancel()
+  wipe.setPointerCapture(event.pointerId)
+  scrub(event)
+}
+wipe.onpointermove = event => {
+  if(wipe.hasPointerCapture(event.pointerId)) scrub(event)
+}
+reduce.onchange = () => cue?.cancel()
+demonstrate()
+
+buttons.forEach(button=>button.onclick=async()=>{
+  const key = button.dataset.compare as keyof typeof examples
+  selected=key
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+  const pictures = ['before','after'].map((side,i)=>{
+    const image = new Image()
+    image.src = '/demos/'+key+'-'+side+'.webp'
+    image.alt = examples[key][i]
+    image.className=side
+    return image
+  })
+  try {
+    await Promise.all(pictures.map(img=>img.decode()))
+  } catch {
+    if(selected===key) {
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(get<HTMLImageElement>('.before').src.endsWith('/'+b.dataset.compare+'-before.webp'))))
+    }
+    return
   }
-  if (attempt !== selection) return
-  scene = next
-  source.srcset = next ? '' : portrait
-  image.src = url
-  hero.classList.toggle('alternate',!!scene)
-  get('.position').textContent = '0'+(next+1)
-  get('.meter i').style.width = ((next+1)/total)*100+'%'
-  if (!reduce.matches) picture.animate([{opacity:.2,transform:'scale(1.055)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'ease-out'})
-  syncMotion()
-}
-get('.film-controls .next').onclick = () => changeScene(1)
-get('.film-controls .prev').onclick = () => changeScene(-1)
-mobile.onchange = () => { if(mobile.matches) changeScene(0) }
+  if(selected!==key) return
+  pictures.forEach(img=>get('.compare .'+img.className).replaceWith(img))
+  wipe.setAttribute('aria-label','Compare before and after changing the '+key)
+  demonstrate()
+})
 
 const viewer = get<HTMLDialogElement>('#viewer')
 const nav = get<HTMLDialogElement>('#navigation')
-const project = get<HTMLDialogElement>('#project-view')
-const player = get('.player')
+const player = get<HTMLVideoElement>('.player')
+const fallback = get<HTMLAnchorElement>('.fallback')
+const other = get<HTMLButtonElement>('#other')
 
 function show(dialog: HTMLDialogElement) {
   dialog.showModal()
-  syncMotion()
 }
 document.querySelectorAll('dialog').forEach(dialog=>{
   dialog.querySelector<HTMLButtonElement>('.close')!.onclick = () => dialog.close()
@@ -68,55 +94,42 @@ document.querySelectorAll('dialog').forEach(dialog=>{
     const r = dialog.getBoundingClientRect()
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close()
   })
-  dialog.addEventListener('close',()=>{
-    if(dialog === viewer) player.replaceChildren()
-    syncMotion()
-  })
 })
 get('.hamburger').onclick = () => show(nav)
 nav.querySelectorAll('a').forEach(link=>link.onclick = () => nav.close())
 
+function playDemo(index: number) {
+  const { id, title } = demos[index]
+  const next = (index+1)%demos.length
+  get('#video-name').textContent = title
+  player.setAttribute('aria-label',title)
+  player.poster = '/demos/'+id+'.webp'
+  fallback.hidden = true
+  fallback.href = '/demos/'+id+'.mp4'
+  player.src = fallback.href
+  const track = document.createElement('track')
+  track.kind='captions'
+  track.srclang='en'
+  track.label='English'
+  track.src='/demos/'+id+'.vtt'
+  player.replaceChildren(track)
+  if (!viewer.open) show(viewer)
+  other.textContent = next ? 'Next video →' : '← First video'
+  other.onclick = () => playDemo(next)
+  player.play().catch(()=>{ /* The native controls remain available if autoplay is blocked. */ })
+}
 document.querySelectorAll<HTMLButtonElement>('[data-video]').forEach(button=>{
-  button.onclick = () => {
-    const { video, title } = button.dataset
-    const frame = document.createElement('iframe')
-    frame.title = title!
-    get('#video-name').textContent = title!
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
-    frame.allowFullscreen = true
-    frame.referrerPolicy = 'strict-origin-when-cross-origin'
-    frame.src = 'https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1&playsinline=1&rel=0'
-    get<HTMLAnchorElement>('.external').href = 'https://www.youtube.com/watch?v='+video
-    show(viewer)
-    player.replaceChildren(frame)
-  }
+  button.onclick = () => playDemo(demos.findIndex(d=>d.id===button.dataset.video))
 })
-
-let current = 0
-function displayProject(index: number) {
-  current = index
-  const item = projects[index]
-  const still = new Image()
-  still.src = '/art/'+item.art+'.webp'
-  still.alt = item.alt
-  const title = document.createElement('h2')
-  title.id = 'project-name'
-  title.textContent = item.title
-  const text = document.createElement('p')
-  text.textContent = item.description
-  get('.feature').replaceChildren(still,title,text)
-  const lesson = get<HTMLAnchorElement>('.lesson')
-  lesson.textContent = 'Explore module '+String(item.module).padStart(2,'0')
-  lesson.href = '#module-'+item.module
+player.onerror = () => { if(viewer.open) fallback.hidden=false }
+viewer.querySelector('a[href="#enroll"]')!.addEventListener('click',()=>viewer.close())
+viewer.onclose = () => {
+  player.pause()
+  player.removeAttribute('src')
+  player.replaceChildren()
+  player.load()
 }
-document.querySelectorAll<HTMLButtonElement>('[data-project]').forEach(button=>{
-  button.onclick = () => { displayProject(Number(button.dataset.project)); show(project) }
-})
-get('#project-view .next').onclick = () => displayProject((current+1)%projects.length)
-get('.lesson').onclick = () => {
-  project.close()
-  openLesson(projects[current].module)
-}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) player.pause() })
 
 const chapters = [...document.querySelectorAll<HTMLDetailsElement>('.chapter')]
 function openLesson(number: number) {
@@ -133,7 +146,7 @@ handleLink()
 window.addEventListener('hashchange',handleLink)
 const all = get('#expand-all')
 function updateAll() {
-  all.textContent = chapters.every(ch=>ch.open) ? 'Collapse all modules' : 'Expand all modules'
+  all.textContent = chapters.every(ch=>ch.open) ? 'Hide all lessons' : 'Show all lessons'
 }
 chapters.forEach(chapter=>chapter.addEventListener('toggle',updateAll))
 all.onclick = () => {
@@ -142,24 +155,9 @@ all.onclick = () => {
   updateAll()
 }
 
-const reviews = get('.reviews')
-const arrows = document.querySelectorAll<HTMLButtonElement>('.rail-controls button')
-function updateArrows() {
-  arrows[0].disabled = reviews.scrollLeft < 2
-  arrows[1].disabled = reviews.scrollLeft + reviews.clientWidth >= reviews.scrollWidth - 2
-}
-arrows.forEach((button,i)=>button.onclick = () => reviews.scrollBy({left:(i ? 1 : -1)*reviews.clientWidth*.7,behavior:reduce.matches?'instant':'smooth'}))
-reviews.onscroll = updateArrows
-new ResizeObserver(updateArrows).observe(reviews)
-document.querySelectorAll<HTMLImageElement>('.review img').forEach(img=>{
-  const hide = () => img.hidden = true
-  img.onerror = hide
-  if(img.complete && !img.naturalWidth) hide()
-})
-
 const dock = get('.dock')
-const offer = get('#enroll')
-const trailer = get('.trailer')
+const offer = get('.checkout')
+const trailer = get('.hero-actions')
 const dockObserver = new IntersectionObserver(()=>{
   const bounds = offer.getBoundingClientRect()
   const show = trailer.getBoundingClientRect().bottom <= 0 && (bounds.top >= innerHeight || bounds.bottom <= 0)
@@ -168,6 +166,7 @@ const dockObserver = new IntersectionObserver(()=>{
 })
 dockObserver.observe(offer)
 dockObserver.observe(trailer)
+dockObserver.observe(get('#curriculum'))
 
 const reveal = new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries) {

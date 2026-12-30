@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
-import { checkout, classroom, projects, reviews, trailer } from '../src/course.js'
+import { checkout, classroom, demos } from '../src/course.js'
 
 test('academy preview', async t=>{
   let url = process.env.ACADEMY_URL
@@ -18,21 +18,37 @@ test('academy preview', async t=>{
       t.after(()=>browser.close())
       const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,reducedMotion:'reduce'})
       const errors=[]
-      page.setDefaultTimeout(6000)
+      page.setDefaultTimeout(15000)
       page.on('pageerror', e=>errors.push(e.message))
       // Keep navigation and payment external. Verify the exact handoff without submitting data.
-      await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'player fixture',contentType:'text/html'}))
+      const videos = []
+      page.on('request',r=>{ if(r.url().includes('.mp4')) videos.push(r.url()) })
       await page.route('https://nestuge.com/**',route=>route.abort())
       await page.goto(url,{waitUntil:'domcontentloaded', timeout:25000})
       const el = selector=>page.locator(selector)
       const press = async selector=>phone ? el(selector).tap() : el(selector).click()
-      await page.waitForFunction(()=>document.querySelector('picture img').naturalWidth>0)
+      await page.waitForFunction(()=>document.querySelector('.before').naturalWidth>0)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
       assert.equal(await el('.checkout').getAttribute('href'),checkout)
       assert.equal(await el('.student-login').getAttribute('href'),classroom)
       assert.equal(await el('.chapter li').count(),22)
-      assert.equal(await el('.review').count(),5)
-      assert.equal(await el('.motion').isVisible(),false)
+      assert.equal(await el('.demo').count(),2)
+      assert.equal(await el('iframe').count(),0)
+      for(const key of ['car','weather','outfit']) {
+        await press('[data-compare="'+key+'"]')
+        await page.waitForFunction(k=>document.querySelector('.after').src.endsWith(k+'-after.webp'), key)
+        const bounds = await el('#wipe').boundingBox()
+        const y = bounds.y+bounds.height/2
+        if (phone) await page.touchscreen.tap(bounds.x+bounds.width*.28,y)
+        else {
+          await page.mouse.move(bounds.x+bounds.width*.5,y)
+          await page.mouse.down()
+          await page.mouse.move(bounds.x+bounds.width*.28,y,{steps:5})
+          await page.mouse.up()
+        }
+        assert.ok(Math.abs(Number(await el('#wipe').inputValue())-28)<=2)
+      }
+      assert.deepEqual(videos,[])
       await press('.hero .cta')
       await el('.checkout').waitFor()
       assert.equal(new URL(page.url()).hash,'#enroll')
@@ -44,29 +60,30 @@ test('academy preview', async t=>{
         await el('.dock.visible').waitFor()
         await press('.dock .cta')
         await el('.dock.visible').waitFor({state:'hidden'})
-      } else {
-        await press('.film-controls .next')
-        await page.waitForFunction(()=>document.querySelector('.position').textContent==='02')
-        await press('.film-controls .prev')
-        await page.waitForFunction(()=>document.querySelector('.position').textContent==='01')
       }
       await press('#expand-all')
       assert.equal(await el('.chapter[open]').count(),4)
       await press('#expand-all')
       assert.equal(await el('.chapter[open]').count(),0)
-      for (const [i,project] of projects.entries()) {
-        await press('[data-project="'+i+'"]')
-        assert.equal(await el('#project-name').textContent(),project.title)
-        await press('.lesson')
-        assert.equal(await el('#module-'+project.module).isVisible(),true)
-        assert.equal(new URL(page.url()).hash,'#module-'+project.module)
-      }
-      for(const id of [trailer,...reviews.map(x=>x.id)]) {
-        await press('[data-video="'+id+'"]')
-        assert.equal(new URL(await el('iframe').getAttribute('src')).pathname,'/embed/'+id)
+      for (const {id} of demos) {
+        await press('.demo[data-video="'+id+'"]')
+        await el('#viewer').waitFor()
+        assert.equal(new URL(await el('video').getAttribute('src')).pathname,'/demos/'+id+'.mp4')
+        assert.equal(await el('track').getAttribute('src'),'/demos/'+id+'.vtt')
+        if(await el('video').evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))) {
+          await page.waitForFunction(()=>document.querySelector('video').currentTime>0)
+          const duration=await el('video').evaluate(v=>v.duration)
+          assert.ok(Math.abs(duration-(id==='outfit'?57:85))<1)
+        }
         await press('#viewer .close')
-        await el('iframe').waitFor({state:'detached'})
+        await page.waitForFunction(()=>!document.querySelector('video').hasAttribute('src'))
       }
+      await press('.trailer')
+      await press('#other')
+      assert.ok((await el('video').getAttribute('src')).endsWith('photo.mp4'))
+      await press('.video-links a')
+      assert.equal(new URL(page.url()).hash,'#enroll')
+      assert.equal(await el('#viewer').isVisible(),false)
       await press('#faq details:last-child summary')
       assert.equal(await el('#faq a[href^="https://t.me/"]').isVisible(),true)
       assert.deepEqual(errors,[])

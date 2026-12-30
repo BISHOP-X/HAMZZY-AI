@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="description" content="Learn to create AI animations, adverts and short films on your phone. Join Hamzzy AI Academy for 22 recorded modules, prompts and updates.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Learn how to make videos with AI on your phone. Make a photo talk, change your clothes and turn your car into a Ferrari.">
   <meta name="robots" content="noindex,nofollow">
-  <meta property="og:title" content="Make films. On your phone. | Hamzzy AI Academy">
-  <meta property="og:description" content="An AI animation masterclass for beginners. Explore all 22 modules and watch the introduction.">
-  <meta property="og:image" content="https://hamzzy-ai.vercel.app/art/share.jpg">
+  <meta property="og:title" content="Learn to make videos with AI | Hamzzy AI Academy">
+  <meta property="og:description" content="Watch Hamzzy change his outfit, his car and even the weather. Learn how to do it on your phone.">
+  <meta property="og:image" content="https://hamzzy-ai.vercel.app/demos/preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
-  <title>Hamzzy AI Academy — AI Animation Masterclass</title>
+  <title>Hamzzy AI Academy — Make Videos With AI</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/src/style.css">
   <script type="module" src="/src/main.ts"></script>
@@ -22,9 +22,10 @@
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
     <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="M7 4 21 12 7 20Z" fill="currentColor" stroke-width="1"/></symbol>
-    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
-    <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
-    <symbol id="left" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="arrows" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5m8-10 5 5-5 5"/></symbol>
+    <symbol id="shirt" viewBox="0 0 24 24"><path d="M8 3a4 4 0 0 0 8 0l6 3-2 6-3-1v10H7V11l-3 1-2-6Z"/></symbol>
+    <symbol id="car" viewBox="0 0 24 24"><path d="M4 10l2-6h12l2 6M2 17v-5l2-2h16l2 2v5ZM5 17v3m14-3v3M6 13.5h2m8 0h2"/></symbol>
+    <symbol id="weather" viewBox="0 0 24 24"><path d="M5 11a5 5 0 1 1 8-4m-5-6v1M2 4l1 1m11-1 1-1M1 10h2m4 10a4 4 0 0 1 1-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7Z"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
     <symbol id="menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
@@ -33,70 +34,67 @@
   <header class="mast">
     {{brand}}
     <nav aria-label="Main">{{nav}}</nav>
-    <div class="actions"><a class="sign" href="{{classroom}}">Sign in</a><a href="#enroll" class="outline">Enroll now {{diagonal}}</a></div>
+    <div class="actions"><a class="sign" href="{{classroom}}">Sign in</a><a href="#enroll" class="outline">Join the class {{diagonal}}</a></div>
     <button class="hamburger" aria-label="Open navigation" aria-haspopup="dialog">{{menu}}</button>
   </header>
   <main>
     <section class="hero" aria-labelledby="headline">
-      <div class="stage">
-        <div class="film">
-          <picture>
-            <source media="(max-width: 759px)" srcset="/art/concert-small.webp 600w, /art/concert-phone.webp 900w" sizes="100vw">
-            <img src="/art/concert.webp" width="1860" height="846" alt="" fetchpriority="high">
-          </picture>
-        </div>
-      </div>
       <div class="lead">
-        <p class="eyebrow">AI Animation Masterclass</p>
-        <h1 id="headline">Make films. <em>On your phone.</em></h1>
-        <p class="pitch">Learn to create AI animations, adverts and short films with free tools. Start from scratch.</p>
-        <p class="facts">22 modules <span></span> Beginner friendly</p>
-        <div class="hero-actions">
-          {{enroll}}
-          <button class="trailer" data-video="{{trailer}}" data-title="Welcome to the masterclass"><span>{{play}}</span>Watch trailer</button>
+        <p class="eyebrow">Online class for beginners</p>
+        <h1 id="headline">Learn to make<br>videos <em>with AI.</em></h1>
+        <p class="pitch">Make a photo talk. Change your face, your clothes or even your car. All on your phone.</p>
+      </div>
+      <div class="showcase">
+        <div class="compare">
+          <img class="after" src="/demos/outfit-after.webp" fetchpriority="high" alt="Hamzzy in a gold shirt" width="356" height="320">
+          <img class="before" src="/demos/outfit-before.webp" fetchpriority="high" alt="Hamzzy in a red shirt" width="356" height="320">
+          <span class="tag original">Before</span><span class="tag edited">After AI</span>
+          <span class="divider"><span>{{arrows}}</span></span>
+          <input id="wipe" type="range" min="0" max="100" value="50" aria-label="Compare before and after changing the outfit">
+        </div>
+        <div class="choices" role="group" aria-label="Try another example">
+          <button data-compare="outfit" aria-pressed="true">{{shirt}} Outfit</button>
+          <button data-compare="car" aria-pressed="false">{{car}} Car</button>
+          <button data-compare="weather" aria-pressed="false">{{weather}} Weather</button>
         </div>
       </div>
-      <div class="film-controls" aria-label="Featured scenes">
-        <button class="motion" aria-label="Pause motion"><span></span></button>
-        <span class="position">01</span><span class="meter"><i></i></span><span>05</span>
-        <button class="round prev" aria-label="Previous scene">{{left}}</button><button class="round next" aria-label="Next scene">{{right}}</button>
+      <div class="hero-actions">
+        {{enroll}}
+        <button class="trailer" data-video="outfit"><span>{{play}}</span>See how it works</button>
       </div>
     </section>
-    <section class="showcase" aria-label="Project examples">
-      <div class="section-head"><h2>What you’ll create</h2><a href="#curriculum">View curriculum {{diagonal}}</a></div>
-      <div class="rail projects">{{projects}}</div>
+    <section id="videos" class="section split" aria-label="Class demos">
+      <div class="intro reveal">
+        <p class="eyebrow">Video examples</p>
+        <h2>Watch <em>Hamzzy.</em></h2>
+        <p>See what changes when Hamzzy snaps his fingers. Then watch him bring a photo to life.</p>
+      </div>
+      <div class="demos">{{videos}}</div>
     </section>
     <section id="curriculum" class="section split" aria-label="Curriculum">
       <div class="intro reveal">
-        <p class="eyebrow">Curriculum</p>
-        <h2>Inside the<br><em>masterclass.</em></h2>
-        <p>22 recorded modules, from your first voiceover to your own paid series. Learn at your pace and replay any lesson.</p>
-        <button class="text-action" id="expand-all">Expand all modules</button>
+        <p class="eyebrow">22 video lessons</p>
+        <h2>What you’ll <em>learn.</em></h2>
+        <p>Start from scratch. Pause, practise and watch again whenever you like.</p>
+        <button class="text-action" id="expand-all">Show all lessons</button>
       </div>
       <div class="rows">{{curriculum}}</div>
-    </section>
-    <section id="reviews" class="section" aria-label="Student reviews">
-      <div class="section-head reveal">
-        <div><p class="eyebrow">Student reviews</p><h2>Meet the <em>students.</em></h2></div>
-        <div class="rail-controls"><button class="round" aria-label="Previous reviews">{{left}}</button><button class="round" aria-label="Next reviews">{{right}}</button></div>
-      </div>
-      <div class="rail reviews">{{reviews}}</div>
     </section>
     <section id="enroll" class="section" aria-label="Enrollment">
       <div class="offer reveal">
         <div class="offer-copy">
-          <p class="eyebrow">Full academy access</p>
-          <h2>Make your<br><em>first film.</em></h2>
+          <p class="eyebrow">One-time payment</p>
+          <h2>Join the <em>class.</em></h2>
           <ul>
-            <li>{{check}} All 22 recorded modules</li>
-            <li>{{check}} Free tool setup and prompt library</li>
-            <li>{{check}} Monetization guide and future updates</li>
+            <li>{{check}} 22 lessons you can replay</li>
+            <li>{{check}} Step-by-step help with free tools</li>
+            <li>{{check}} Ready-to-use prompts and updates</li>
           </ul>
         </div>
         <div class="price">
           <div><strong>₦6,000</strong><s>₦20,000</s><small>Save 70%</small></div>
-          <p>One payment. Access after confirmation.</p>
-          <a class="cta checkout" href="{{checkout}}">Continue to checkout {{diagonal}}</a>
+          <p>Get access once your payment is confirmed.</p>
+          <a class="cta checkout" href="{{checkout}}">Pay ₦6,000 {{diagonal}}</a>
           <p class="fine">Nestuge lists this course as “Ai video face and body swap/transformation” by PromiseTech Academy. Purchases are non-refundable.</p>
           <a class="student-login" href="{{classroom}}">Already enrolled? <u>Sign in</u></a>
         </div>
@@ -111,7 +109,7 @@
     {{brand}}
     <div><a href="https://t.me/hamzzytechteam">Telegram {{diagonal}}</a><a href="mailto:promisefestus832@gmail.com">Email support {{diagonal}}</a><a href="#top">Back to top ↑</a></div>
   </footer>
-  <aside class="dock" aria-label="Quick enrollment" inert><div>₦6,000<small>One payment</small></div><a class="cta" href="#enroll">Enroll now {{diagonal}}</a></aside>
+  <aside class="dock" aria-label="Quick enrollment" inert><div>₦6,000<small>One payment</small></div><a class="cta" href="#enroll">Join the class {{diagonal}}</a></aside>
   <dialog id="navigation" aria-label="Menu">
     <div class="mobile-top">{{brand}}<button class="close round" aria-label="Close navigation">{{cross}}</button></div>
     <nav>{{nav}}<a href="{{classroom}}">Sign in {{diagonal}}</a></nav>
@@ -119,13 +117,12 @@
   </dialog>
   <dialog id="viewer" aria-labelledby="video-name">
     <div class="bar"><h2 id="video-name"></h2><button class="close round" aria-label="Close video">{{cross}}</button></div>
-    <div class="player"></div>
-    <a href="https://www.youtube.com/" class="external" target="_blank" rel="noopener">Watch on YouTube {{diagonal}}</a>
-  </dialog>
-  <dialog id="project-view" aria-labelledby="project-name">
-    <div class="bar"><span class="eyebrow">Project idea</span><button class="close round" aria-label="Close project">{{cross}}</button></div>
-    <div class="feature" aria-live="polite"></div>
-    <div class="bar"><a class="text-action lesson" href="#curriculum"></a><button class="round next" aria-label="Next project">{{right}}</button></div>
+    <video class="player" controls playsinline preload="none"></video>
+    <div class="video-links">
+      <button type="button" id="other">Next video</button>
+      <a href="#enroll">Join the class {{diagonal}}</a>
+    </div>
+    <a class="fallback" hidden>Open video directly</a>
   </dialog>
 </body>
 </html>
