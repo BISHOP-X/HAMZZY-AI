@@ -1,0 +1,25 @@
+body { background:#f8f6ff; min-height:100svh }
+.mast { background:white; border-bottom:1px solid var(--line) }
+.back,.help a { color:var(--accent); font-weight:600; padding:12px 0 }
+main { width:min(510px,100% - 2 * var(--gutter)); margin:auto; padding:clamp(32px,6vh,80px) 0 max(36px,env(safe-area-inset-bottom)); animation:arrive .4s var(--ease) }
+main h1 { font-size:clamp(44px,9vw,64px); margin:.2em 0 .5em }
+.order { --inset:clamp(16px,5vw,28px); border-radius:20px; overflow:hidden; background:white; box-shadow:0 8px 28px #3112760b }
+.course,.total { display:flex; align-items:center; padding:var(--inset); gap:clamp(14px,4vw,22px) }
+.course { color:white; background:#371175 }
+.course .compare { width:26%; max-width:100px; flex:none; aspect-ratio:1; border-radius:12px }
+main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.12; text-wrap:balance }
+.course p { color:#e1cdfc; margin-top:8px; font-size:15px }
+.total { justify-content:space-between; font-size:18px; font-weight:650 }
+.total strong { font-size:clamp(27px,7.5vw,36px); letter-spacing:-.04em }
+.total small { display:block; color:var(--muted); font-size:14px; margin-top:4px; font-weight:450 }
+.payment { margin:32px 0 20px; text-align:center }
+.payment p,.help { color:var(--muted); line-height:1.45; text-align:center }
+.payment p { max-width:24em; margin:10px auto 22px; text-wrap:balance; font-size:17px }
+.cta { width:100% }
+.help { font-size:15px }
+.help a { display:inline-block }
+@media(max-width:380px) {
+  .back,.total small,.course p { font-size:13px }
+  .course h2 { font-size:18px }
+  .total { gap:6px }
+}

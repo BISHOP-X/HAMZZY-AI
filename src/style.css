@@ -31,7 +31,7 @@ svg.icon { width: 1.15em; height: 1.15em; flex-shrink: 0; fill: none; stroke: cu
 .skip { position: fixed; top: -100px; z-index: 20; background: white; padding: 12px }
 .skip:focus { top: 8px }
 em { color:var(--accent); font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; letter-spacing: -.046em; line-height: 1.03 }
-.mast,.actions,.brand,nav,.hero-actions,.mobile-top,.bar,.dock,footer,footer div,.video-links { display:flex; align-items:center }
+.mast,.brand,nav,.hero-actions,.mobile-top,.bar,.dock,footer,footer div,.video-links { display:flex; align-items:center }
 .mast,.mobile-top,.bar,.dock,footer,.video-links { justify-content:space-between }
 .mast,.hero,.section,footer { padding-inline:max(var(--gutter), (100% - 1312px)/2) }
 .mast { padding-block:24px; font-size:16px; font-weight:550 }
@@ -39,8 +39,7 @@ em { color:var(--accent); font-family: 'DM Serif Display', Georgia, serif; font-
 .brand img { width:1.6em; height:auto }
 .brand small { display:block; font-size:.41em; font-weight:600; letter-spacing:.392em; margin:.28em -.39em 0 .16em }
 nav { gap:3vw }
-nav a,.sign { padding:12px 0 }
-.actions { gap:2vw }
+nav a { padding:12px 0 }
 .outline,.cta,.trailer,.round,.hamburger,footer a,.choices button,.play,.video-links a {
   display:inline-flex; align-items:center; justify-content:center; gap:.45em
 }
@@ -125,7 +124,6 @@ ol,ul { list-style:none; padding:0 }
 .price p { font-size:clamp(15px,1.15vw,20px); margin-top:8px }
 .checkout { width:100%; margin:24px 0 12px }
 .price .fine { font-size:clamp(13px,.98vw,16px); line-height:1.5 }
-.student-login { display:block; margin-top:24px; font-size:clamp(14px,1vw,18px); text-underline-offset:4px }
 footer { border-top:1px solid var(--line); padding-block:48px }
 footer div { gap:32px }
 footer a { min-height:44px; font-size:clamp(14px,1.1vw,20px) }
@@ -151,12 +149,11 @@ dialog::backdrop { background:#13052aca }
   .cta:hover { background:#5116b0 }
   .outline:hover,.round:hover,.trailer:hover span,.demo:hover .play { color:white; background:var(--accent) }
   .demo:hover img { transform:scale(1.04) }
-  nav a:hover,.sign:hover,footer a:hover,summary:hover,.choices button:hover { color:var(--accent) }
+  nav a:hover,footer a:hover,summary:hover,.choices button:hover { color:var(--accent) }
 }
 @media(max-width:1000px) {
   .mast { padding-block:20px }
   .mast nav { gap:20px }
-  .mast .outline { display:none }
   .hero-actions { gap:8px 20px; margin-top:24px }
   .price { padding:24px 15px }
   .offer { padding:4vw; grid-template-columns:1fr 47%; gap:3% }
@@ -164,10 +161,10 @@ dialog::backdrop { background:#13052aca }
 }
 @media(max-width:759px) {
   :root { --gutter: clamp(18px,5.35vw,34px); scroll-padding-top:15px }
-  .mast { padding-block:max(10px,env(safe-area-inset-top)) 10px; justify-content:start }
+  .mast { padding-block:max(10px,env(safe-area-inset-top)) 10px }
   .brand { font-size:19px }
   .mast nav { display:none }
-  .mast .actions { margin-left:auto; font-size:15px }
+  .mast .outline { display:none }
   .hamburger { display:flex; width:44px; height:44px; font-size:20px; margin:0 -8px 0 13px }
   .hero { display:flex; flex-direction:column; padding-block:22px 39px; text-align:center }
   .pitch { font-size:clamp(16px,4.14vw,19px); max-width:23em; margin:auto; text-wrap:balance }
@@ -208,7 +205,6 @@ dialog::backdrop { background:#13052aca }
   .offer li { gap:9px; font-size:15px }
   .price { border-radius:13px; padding:24px 12px }
   .price>div { font-size:15px }
-  .price .student-login { display:inline-block; padding:10px; margin:10px auto -6px }
   .checkout { padding-inline:14px; font-size:17px; margin:20px 0 10px }
   summary { font-size:17px; line-height:1.35 }
   summary i { width:15px; height:15px }

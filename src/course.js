@@ -1,7 +1,5 @@
-// The external checkout plan is priced separately in Nestuge.
-export const price = '₦30,000'
-export const checkout = 'https://nestuge.com/checkout?currency=NGN&items=%5B%7B%22id%22%3A%22pr_mx64htkxxlsczxs5uhuxohmvfszum%22%2C%22type%22%3A%22registration%22%2C%22plan%22%3A%22pl_mx64lo8heptcfg78eu63kdshgnboi%22%2C%22count%22%3A1%2C%22affiliate%22%3Anull%7D%5D&redirectUrl=https%3A%2F%2Fnestuge.com%2Fhamzyghana%3Fcurrency%3DNGN'
-export const classroom = 'https://nestuge.com/login?redirect=%2Fpurchases'
+export const coursePriceNGN = 30000
+export const price = '₦' + coursePriceNGN.toLocaleString('en-NG')
 export const demos = [
   { id: 'outfit', title: 'Change your outfit, car and the weather', duration: '0:57' },
   { id: 'photo', title: 'Make a photo talk and change your face', duration: '1:25' }
@@ -44,8 +42,7 @@ export const questions = [
   ['Can I do everything on my phone?', 'Yes. You can follow the course on a smartphone with a browser and internet access. A laptop works too.'],
   ['What if I’ve never edited a video?', 'Start with the first module. The recorded lessons show which tools to open, what to type and how to put a scene together. You can pause and replay each step.'],
   ['Do I need paid AI tools?', 'The class uses three free tools. Some may limit how much you can do each day.'],
-  ['How do I get my lessons?', 'Use your own email address at checkout. Once your payment is confirmed, follow the access instructions sent to that email. Return here and choose <a href="' + classroom + '">Sign in</a> to open your purchases.'],
+  ['Can I pay for the class now?', 'Payments aren’t open yet. You can <a href="#videos">watch both free examples</a> and <a href="#curriculum">see all 22 lessons</a> before you decide.'],
   ['Can I earn money with these skills?', 'You can make adverts for clients or charge people to watch your series. Earnings aren’t guaranteed.'],
-  ['Is the course refundable?', 'No. Please ask any questions before you pay.'],
-  ['Who can help with payment or access?', 'Message <a href="https://t.me/hamzzytechteam">@hamzzytechteam on Telegram</a> or <a href="mailto:promisefestus832@gmail.com">email the support team</a>. If you’ve already paid, include the email you used at checkout.']
+  ['How do I contact Hamzzy’s team?', 'Message <a href="https://t.me/hamzzytechteam">@hamzzytechteam on Telegram</a> or <a href="mailto:promisefestus832@gmail.com">email the support team</a>.']
 ]

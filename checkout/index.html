@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Checkout | Hamzzy AI Academy</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/checkout.css">
+</head>
+<body>
+  <header class="mast">
+    {{brand}}
+    <a class="back" href="/#enroll">← Back to class</a>
+  </header>
+  <main>
+    <p class="eyebrow">Checkout</p>
+    <h1>Your <em>order.</em></h1>
+    <section class="order" aria-label="Order summary">
+      <div class="course">
+        <div class="compare" aria-hidden="true">
+          <img src="/demos/outfit-after.webp" alt="">
+          <img class="before" src="/demos/outfit-before.webp" alt="">
+          <span class="divider"></span>
+        </div>
+        <div>
+          <h2>Learn to make videos with AI</h2>
+          <p>22 video lessons</p>
+        </div>
+      </div>
+      <div class="total">
+        <div>Total <small>One-time payment</small></div>
+        <strong>{{price}}</strong>
+      </div>
+    </section>
+    <section class="payment" aria-labelledby="payment-title">
+      <h2 id="payment-title">Payments aren’t open yet</h2>
+      <p>You can watch Hamzzy’s two free videos while you wait.</p>
+      <a class="cta" href="/#videos">Watch free videos
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+      </a>
+    </section>
+    <p class="help">Have a question? <a href="/#faq">Read the FAQs</a></p>
+  </main>
+</body>
+</html>

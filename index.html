@@ -34,7 +34,7 @@
   <header class="mast">
     {{brand}}
     <nav aria-label="Main">{{nav}}</nav>
-    <div class="actions"><a class="sign" href="{{classroom}}">Sign in</a><a href="#enroll" class="outline">Join the class {{diagonal}}</a></div>
+    <a href="#enroll" class="outline">Join the class {{diagonal}}</a>
     <button class="hamburger" aria-label="Open navigation" aria-haspopup="dialog">{{menu}}</button>
   </header>
   <main>
@@ -93,10 +93,9 @@
         </div>
         <div class="price">
           <div><strong>{{price}}</strong></div>
-          <p>Get access once your payment is confirmed.</p>
-          <a class="cta checkout" href="{{checkout}}">Continue to checkout {{diagonal}}</a>
-          <p class="fine">Nestuge lists this course as “Ai video face and body swap/transformation” by PromiseTech Academy. Purchases are non-refundable.</p>
-          <a class="student-login" href="{{classroom}}">Already enrolled? <u>Sign in</u></a>
+          <p>One payment for all 22 lessons.</p>
+          <a class="cta checkout" href="/checkout/">Continue to checkout {{diagonal}}</a>
+          <p class="fine">Payments aren’t open yet.</p>
         </div>
       </div>
     </section>
@@ -112,7 +111,7 @@
   <aside class="dock" aria-label="Quick enrollment" inert><div>{{price}}<small>One payment</small></div><a class="cta" href="#enroll">Join the class {{diagonal}}</a></aside>
   <dialog id="navigation" aria-label="Menu">
     <div class="mobile-top">{{brand}}<button class="close round" aria-label="Close navigation">{{cross}}</button></div>
-    <nav>{{nav}}<a href="{{classroom}}">Sign in {{diagonal}}</a></nav>
+    <nav>{{nav}}</nav>
     {{enroll}}
   </dialog>
   <dialog id="viewer" aria-labelledby="video-name">

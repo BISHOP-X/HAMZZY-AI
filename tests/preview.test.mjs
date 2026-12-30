@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
-import { checkout, classroom, demos, price } from '../src/course.js'
+import { demos, price } from '../src/course.js'
 
 test('academy preview', async t=>{
   let url = process.env.ACADEMY_URL
@@ -20,21 +20,22 @@ test('academy preview', async t=>{
       const errors=[]
       page.setDefaultTimeout(15000)
       page.on('pageerror', e=>errors.push(e.message))
-      // Keep navigation and payment external. Verify the exact handoff without submitting data.
       const videos = []
-      page.on('request',r=>{ if(r.url().includes('.mp4')) videos.push(r.url()) })
-      await page.route('https://nestuge.com/**',route=>route.abort())
+      const external = []
+      page.on('request',r=>{
+        if(r.url().includes('.mp4')) videos.push(r.url())
+        if(new URL(r.url()).origin!==new URL(url).origin) external.push(r.url())
+      })
       await page.goto(url,{waitUntil:'domcontentloaded', timeout:25000})
       const el = selector=>page.locator(selector)
       const press = async selector=>phone ? el(selector).tap() : el(selector).click()
       await page.waitForFunction(()=>document.querySelector('.before').naturalWidth>0)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
-      assert.equal(await el('.checkout').getAttribute('href'),checkout)
+      assert.equal(await el('.checkout').getAttribute('href'),'/checkout/')
       for(const selector of ['.hero .cta', '.price strong', '.dock div', '#navigation .cta']) {
         assert.ok((await el(selector).textContent()).includes(price),selector)
       }
       assert.equal(await el('.price s').count(),0)
-      assert.equal(await el('.student-login').getAttribute('href'),classroom)
       assert.equal(await el('.chapter li').count(),22)
       assert.equal(await el('.demo').count(),2)
       assert.equal(await el('iframe').count(),0)
@@ -90,6 +91,20 @@ test('academy preview', async t=>{
       assert.equal(await el('#viewer').isVisible(),false)
       await press('#faq details:last-child summary')
       assert.equal(await el('#faq a[href^="https://t.me/"]').isVisible(),true)
+      await press('.checkout')
+      await page.waitForURL(new URL('/checkout/',url).href)
+      await el('.total strong').waitFor()
+      assert.equal(await el('.total strong').textContent(),price)
+      assert.equal(await el('form, input, a[href^="http"]').count(),0)
+      assert.match(await el('#payment-title').textContent(),/aren’t open yet/)
+      assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
+      await press('.back')
+      await page.waitForURL(new URL('/#enroll',url).href)
+      await press('.checkout')
+      await press('.payment a')
+      await page.waitForURL(new URL('/#videos',url).href)
+      await el('.demo').first().waitFor()
+      assert.deepEqual(external,[])
       assert.deepEqual(errors,[])
     })
   }
