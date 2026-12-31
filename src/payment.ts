@@ -16,7 +16,7 @@ type Result = {
 const el = <T extends HTMLElement = HTMLElement>(id:string)=>document.getElementById(id) as T
 const show = (id:string,on:boolean)=>{ el(id).hidden=!on }
 const text = (id:string,value:string)=>{ el(id).textContent=value }
-const panels=['methods','transfer','pending','check','free','join','assistance']
+const panels=['methods','transfer','pending','check','free','join']
 const clear = ()=>panels.forEach(id=>show(id,false))
 const links=document.querySelectorAll<HTMLAnchorElement>('.join')
 const modal=el<HTMLDialogElement>('success')
@@ -25,7 +25,7 @@ const originalTitle=title.innerHTML
 const opener=title.previousElementSibling!
 const messages:Record<string,string>={
   session:'Sign in again to check your order.',
-  details:'We couldn’t start this payment. Try the other method or message Hamzzy’s team.',
+  details:'We couldn’t start this payment. Try the other payment method.',
   preparing:'Your payment details are being prepared. Check again shortly.'
 }
 
@@ -57,7 +57,7 @@ export function startCheckout(user:User) {
     show('pending',pending())
     show('check',pending())
     text('check','Check payment')
-    text('pending',current?.preparing?'We’re preparing your payment details. If this takes a while, contact support.':
+    text('pending',current?.preparing?'We’re preparing your payment details. Please check again shortly.':
       'Waiting for confirmation. If you’ve paid, don’t pay again.')
   }
   function render(result:Result) {
@@ -76,10 +76,9 @@ export function startCheckout(user:User) {
       show('free',true)
       return
     }
-    show('assistance',true)
     if (result.state==='review') {
       text('payment-title','We received your payment')
-      text('pay-note','The amount differs from the class price. Please contact us before sending any more money.')
+      text('pay-note','The amount differs from the class price. Keep your receipt and don’t send more money. Your payment needs review.')
       return
     }
     if (result.state==='paid') {
@@ -145,7 +144,6 @@ export function startCheckout(user:User) {
       text('pay-error',messages[(error as Error).message] || 'We couldn’t confirm your order. Check again before paying.')
       text('check','Check again')
       show('check',true)
-      show('assistance',true)
     } finally {
       busy=false
       if (!stopped) {

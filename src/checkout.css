@@ -31,13 +31,13 @@ main h2 { font-size:clamp(20px,5vw,26px); letter-spacing:-.035em; line-height:1.
 .methods #bank:after { content:'→' }
 .methods button[aria-busy=true]:after { content:'…' }
 #transfer { text-align:left; margin-top:14px }
-#transfer p,#pending,#assistance,#card-total { font-size:15px; margin:14px auto }
+#transfer p,#pending,#card-total { font-size:15px; margin:14px auto }
 .payment .cta,#success .cta { border-radius:14px; font-size:17px; min-height:54px; padding:14px }
 .slip { padding:16px 20px 20px; border-radius:18px; background:#371175; color:white; overflow-wrap:anywhere }
 .digits { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; font-size:clamp(24px,7vw,34px); font-variant-numeric:tabular-nums; letter-spacing:.015em }
 #copy { background:#ffffff21; font-size:14px; font-weight:620; border-radius:10px; padding:12px 14px }
 #bank-name { display:block; color:#e1cdfc; font-size:15px; padding:14px 0 5px; border-top:1px dashed #ffffff47; text-transform:capitalize }
-#check,#later,#assistance a { color:var(--accent); font-weight:640; padding:12px 0 }
+#check,#later { color:var(--accent); font-weight:640; padding:12px 0 }
 #check { width:100%; background:white; border-radius:12px; border:1px solid var(--line); min-height:48px }
 #pay-error:not(:empty) { margin:12px auto; font-size:15px }
 #success { text-align:center; padding:32px clamp(18px,6vw,32px) 16px; max-width:calc(100% - 28px) }
