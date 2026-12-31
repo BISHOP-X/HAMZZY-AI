@@ -9,6 +9,7 @@ type Result = {
   awaitingInvite?:boolean
   preparing?:boolean
   invite?:string
+  classNote?:string
   url?:string
   error?:string
 }
@@ -71,7 +72,7 @@ export function startCheckout(user:User) {
     text('pay-note','')
     if (result.state==='closed') {
       text('payment-title','Payments aren’t open yet')
-      text('pay-note','Your account is ready. You’ll be able to pay by bank transfer or card and join the class on Telegram.')
+      text('pay-note','Your account is ready. You can watch the free videos for now.')
       show('free',true)
       return
     }
@@ -86,9 +87,10 @@ export function startCheckout(user:User) {
       opener.textContent='Payment confirmed'
       title.innerHTML='My <em>class.</em>'
       document.querySelector<HTMLElement>('.total')!.hidden=true
-      text('payment-title',result.invite?'Your class is ready':'Your place is saved')
-      text('pay-note',result.invite?'Open the private class on Telegram. You can come back here anytime.':'Your payment is confirmed. Come back to My account for the Telegram link when the class opens. You won’t need to pay again.')
+      text('payment-title',result.invite?'Your class is ready':'Class access')
+      text('pay-note',result.classNote || 'Your payment is confirmed.')
       if (result.invite) {
+        text('success-note',result.classNote || 'Use the link below to join your class.')
         for (const link of links) link.href=result.invite
         show('join',true)
         if (announce) modal.showModal()
@@ -96,7 +98,7 @@ export function startCheckout(user:User) {
       return
     }
     text('payment-title',result.bank?'Your transfer details':'How would you like to pay?')
-    if (result.awaitingInvite) text('pay-note','Book now. Your Telegram link will appear in My account when the class opens.')
+    if (result.awaitingInvite) text('pay-note','Lessons aren’t available yet.')
     if (result.bank) {
       text('number',result.bank.number)
       text('bank-name',result.bank.bank)
@@ -182,7 +184,7 @@ export function startCheckout(user:User) {
     document.removeEventListener('visibilitychange',visible)
     modal.close()
     for (const link of links) link.removeAttribute('href')
-    for (const id of ['number','holder','bank-name','pay-error','pay-note']) text(id,'')
+    for (const id of ['number','holder','bank-name','pay-error','pay-note','success-note']) text(id,'')
     text('copy','Copy')
     el('methods').inert=false
     clear()

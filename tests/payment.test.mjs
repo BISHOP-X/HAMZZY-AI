@@ -46,10 +46,12 @@ function fixture() {
 test('no session, disabled or missing private invite cannot start payment',async()=>{
   const {call}=fixture()
   assert.equal((await call('bank',null,config,async()=>null)).status,401)
-  for (const change of [{invite:''},{invite:'https://t.me/hamzzytechteam'},{secret:''},{open:false}]) {
+  for (const change of [{invite:''},{invite:'https://t.me/public_fixture_only'},{secret:''},{open:false}]) {
     assert.equal((await call('card',null,{...config,...change})).state,'closed')
   }
-  assert.equal((await call('status')).invite,undefined)
+  const unpaid=await call('status')
+  assert.equal(unpaid.invite,undefined)
+  assert.equal(unpaid.classNote,undefined)
 })
 test('parallel requests claim one permanent account and reuse it',async()=>{
   const {call,notify,db}=fixture()
@@ -74,7 +76,12 @@ test('parallel requests claim one permanent account and reuse it',async()=>{
   assert.equal((await notify()).status,200)
   assert.equal((await notify()).status,200)
   assert.equal((await db.receipt()).student,student)
-  assert.equal((await call('card')).invite,config.invite)
+  const paid=await call('card')
+  assert.equal(paid.invite,config.invite)
+  assert.match(paid.classNote,/private Telegram class/)
+  const waiting=await call('status',null,{...config,invite:'',advance:true})
+  assert.equal(waiting.invite,undefined)
+  assert.match(waiting.classNote,/private Telegram class/)
   assert.equal((await call('status',null,{...config,open:false})).invite,config.invite)
 })
 test('wrong amount is recorded for review without unlocking',async()=>{

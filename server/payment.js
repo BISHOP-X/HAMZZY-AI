@@ -79,8 +79,17 @@ async function confirmCard(db,order,config,post) {
   return record(db,student,card_id,'card',amount,data)
 }
 
-const access = (receipt,invite)=>receipt.admitted ?
-  respond(inviteOK(invite)?{state:'paid',invite}:{state:'paid'}) : respond({state:'review'})
+function access(receipt,invite) {
+  if (!receipt.admitted) return respond({state:'review'})
+  if (!inviteOK(invite)) return respond({
+    state:'paid',
+    classNote:'Your private Telegram class isn’t open yet. Check My account later for access. You won’t need to pay again.'
+  })
+  return respond({
+    state:'paid',invite,
+    classNote:'Your lessons are in a private Telegram class. Tap below to join. You can always find this link in My account.'
+  })
+}
 
 export function configuration(env=process.env) {
   return {business:env.POCKETFI_BUSINESS_ID,token:env.POCKETFI_API_TOKEN,secret:env.POCKETFI_SECRET,

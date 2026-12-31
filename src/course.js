@@ -21,6 +21,6 @@ export const questions = [
   ['Can I take the class on my phone?', 'Yes. You can follow along on a phone with internet access. A laptop works too.'],
   ['Do I need video editing experience?', 'No. Start with the basics and replay each step as you practise.'],
   ['How much does the class cost?', 'The class costs ' + price + '. ' + paymentNote],
-  ['How do I get my lessons?', 'Your payment saves your place. When the class opens, go to My account and tap Join the Telegram class. Use the same email or Google account you paid with.'],
-  ['How do I contact Hamzzy’s team?', 'Message <a href="https://t.me/hamzzytechteam">@hamzzytechteam on Telegram</a> or <a href="mailto:promisefestus832@gmail.com">email the support team</a>.']
+  ['How do I get my lessons?', 'After you pay, open My account for class details. Use the same email or Google account you paid with.'],
+  ['How do I contact Hamzzy’s team?', '<a href="mailto:promisefestus832@gmail.com">Email the support team</a> for help with your account or payment.']
 ]

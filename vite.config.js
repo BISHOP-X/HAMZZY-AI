@@ -7,9 +7,6 @@ const brand = `<a href="/#top" aria-label="Hamzzy AI Academy home" class="brand"
 const nav = `<a href="#videos">Watch videos</a><a href="#curriculum">Lessons</a><a href="#faq">FAQs</a>`
 const parts = {
   brand, nav, price, paymentNote,
-  classAvailability: process.env.PAYMENTS_ENABLED==='advance' && !process.env.CLASS_INVITE
-    ? 'Book now. Your Telegram link will appear in My account when the class opens.'
-    : 'Lessons are in a private Telegram class.',
   enroll: `<a href="/checkout/" class="cta">Join the class · ${price} ${icon('diagonal')}</a>`,
   videos: demos.map(({id,title,duration})=>`
     <button class="demo" data-video="${id}" aria-label="Watch: ${title}, ${duration}">

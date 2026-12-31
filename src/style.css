@@ -119,8 +119,7 @@ ol,ul { list-style:none; padding:0 }
 .price>div { display:flex; justify-content:center; align-items:center; gap:.8em; font-size:clamp(14px,1.18vw,20px) }
 .price strong { font-size:2.35em; letter-spacing:-.045em }
 .price p { font-size:clamp(15px,1.15vw,20px); margin-top:8px }
-.checkout { width:100%; margin:24px 0 12px }
-.price .fine { font-size:clamp(13px,.98vw,16px); line-height:1.5 }
+.checkout { width:100%; margin-top:24px }
 footer { border-top:1px solid var(--line); padding-block:48px }
 footer div { gap:12px 24px; flex-wrap:wrap; justify-content:flex-end }
 .policy { width:min(660px, 100% - 2 * var(--gutter)); margin:48px auto 80px; line-height:1.6; font-size:17px }
@@ -205,7 +204,7 @@ dialog::backdrop { background:#13052aca }
   .offer li { gap:9px; font-size:15px }
   .price { border-radius:13px; padding:24px 12px }
   .price>div { font-size:15px }
-  .checkout { padding-inline:14px; font-size:17px; margin:20px 0 10px }
+  .checkout { padding-inline:14px; font-size:17px; margin-top:20px }
   summary { font-size:17px; line-height:1.35 }
   summary i { width:15px; height:15px }
   footer { align-items:start; flex-direction:column; gap:22px; padding-block:36px calc(105px + env(safe-area-inset-bottom)) }
