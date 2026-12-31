@@ -5,7 +5,6 @@ type Method = 'bank' | 'card'
 type Result = {
   state:'ready'|'closed'|'paid'|'review'|'redirect'
   bank?:{ number:string, bank:string, name:string }
-  testTransferNGN?:number
   cardPending?:boolean
   awaitingInvite?:boolean
   preparing?:boolean
@@ -22,16 +21,9 @@ const links=document.querySelectorAll<HTMLAnchorElement>('.join')
 const modal=el<HTMLDialogElement>('success')
 const title=el('order-title')
 const originalTitle=title.innerHTML
-const amounts=document.querySelectorAll<HTMLElement>('.total strong, #transfer p strong')
-const regularPrice=amounts[0].textContent!
-function displayTransferPrice(testPrice?:number) {
-  for (const amount of amounts) amount.textContent=testPrice ? '₦'+testPrice.toLocaleString('en-NG') : regularPrice
-  show('card',!testPrice)
-}
 const opener=title.previousElementSibling!
 const messages:Record<string,string>={
   session:'Sign in again to check your order.',
-  bankOnly:'This test is for bank transfers only. Refresh to see the transfer details.',
   details:'We couldn’t start this payment. Try the other method or message Hamzzy’s team.',
   preparing:'Your payment details are being prepared. Check again shortly.'
 }
@@ -56,11 +48,9 @@ export function startCheckout(user:User) {
     timer=window.setTimeout(()=>{retries++;void request('status',true)},retries<10?7500:20000)
   }
   function updateMethods() {
-    displayTransferPrice(current?.testTransferNGN)
-    if (current?.testTransferNGN) text('pay-note','Live bank transfer test · 31 December only (Nigerian time).')
     show('transfer',!!current?.bank)
     show('bank',!current?.bank)
-    show('card-total',!current?.bank && !current?.testTransferNGN)
+    show('card-total',!current?.bank)
     text('card-label',current?.cardPending?'Continue card payment':'Pay by card')
     text('bank-label','Pay by bank transfer')
     show('pending',pending())
@@ -191,7 +181,6 @@ export function startCheckout(user:User) {
     clearTimeout(timer)
     document.removeEventListener('visibilitychange',visible)
     modal.close()
-    displayTransferPrice()
     for (const link of links) link.removeAttribute('href')
     for (const id of ['number','holder','bank-name','pay-error','pay-note']) text(id,'')
     text('copy','Copy')
