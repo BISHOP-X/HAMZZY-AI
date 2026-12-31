@@ -40,7 +40,6 @@ export function ledger(key) {
       return row
     },
     byNumber:number=>query('orders',{bank_number:'eq.'+number}),
-    receipt:student=>query('receipts',{student:'eq.'+student,order:'admitted.desc',limit:1}),
     async record(receipt) {
       const row = await query('receipts',{},'POST',receipt) ??
         await query('receipts',{reference:'eq.'+receipt.reference})
@@ -52,7 +51,7 @@ export function ledger(key) {
     claim(student,channel) {
       const field = channel+'_started'
       return update(student,{[field]:new Date().toISOString()},
-        {[field]:'is.null',[channel==='bank'?'bank_number':'card_id']:'is.null'})
+        {paid_kobo:'eq.0',[field]:'is.null',[channel==='bank'?'bank_number':'card_id']:'is.null'})
     },
     save:update,
     check(student,id) {

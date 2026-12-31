@@ -14,6 +14,8 @@ The production site is https://hamzzyacademy.com. The Academy uses its own Supab
 
 ## Reconciliation
 
-Use the authenticated student UUID to look up academy_orders and academy_receipts. Bank receipts match only the assigned account number, never a sender name or email. The checkout checks stored card IDs server-side. Only a signed or server-confirmed receipt for the exact course price grants admission. The receipt reference is unique. A different amount is recorded for manual review. Do not ask a student to pay twice.
+Use the authenticated student UUID to look up academy_orders and academy_receipts. Bank receipts match only the assigned account number, never a sender name or email. The checkout checks stored card IDs server-side. Each unique verified receipt adds the gross amount in kobo once. The database locks the student's order and applies the first course purchase at 3,000,000 kobo automatically. Future price changes must update the database threshold and coursePriceNGN together. Existing purchases retain the amount actually spent.
+
+Reconcile deposited_kobo against the sum of the student's receipt amounts. Wallet balance is deposited_kobo minus paid_kobo. A positive paid_kobo grants access. Excess and subsequent payments remain in the wallet. There is no withdrawal or auto-refund flow. A pending card link with a different amount must not be offered again. If already open, its eventual confirmed payment still counts as a credit. Do not ask a student to pay twice.
 
 If creation times out after a provider request, the reservation stays in place. Reconcile with the merchant dashboard before changing it. A shared Telegram invite can be forwarded after a student sees it. Rotate a leaked invite in Telegram and update the production variable.

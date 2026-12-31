@@ -21,5 +21,6 @@ export const questions = [
   ['Can I take the class on my phone?', 'Yes. You can follow along on a phone with internet access. A laptop works too.'],
   ['Do I need video editing experience?', 'No. Start with the basics and replay each step as you practise.'],
   ['How much does the class cost?', 'The class costs ' + price + '. ' + paymentNote],
+  ['Can I pay in parts?', 'Yes. Each transfer adds to your wallet. Once you reach ' + price + ', you automatically pay for the class. Any extra money stays in your wallet.'],
   ['How do I get my lessons?', 'After you pay, open My account for class details. Use the same email or Google account you paid with.']
 ]

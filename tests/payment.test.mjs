@@ -10,9 +10,8 @@ const card={status:'success',payment_id:'PFI|fixture',payment_link:'https://pock
 const auth=async()=>({id:student,email:'alex@example.org'})
 const body={first:'wrong',last:'wrong',phone:'wrong',student:'wrong',amount:1,email:'wrong'}
 function fixture() {
-  let order={student},receipt
+  const order={student,deposited_kobo:0,paid_kobo:0},receipts=new Map()
   const db={
-    receipt:async()=>receipt,
     find:async()=>({...order}),
     byNumber:async number=>number===order.bank_number?order:undefined,
     claim:async(_,method)=>{
@@ -23,14 +22,19 @@ function fixture() {
     check:async()=>true,
     save:async(_,fields)=>({...Object.assign(order,fields)}),
     record:async row=>{
-      if (receipt && receipt.reference===row.reference) assert.deepEqual(receipt,row)
-      receipt=row
-      return receipt
+      if (receipts.has(row.reference)) {
+        assert.deepEqual(receipts.get(row.reference),row)
+        return row
+      }
+      receipts.set(row.reference,row)
+      order.deposited_kobo+=row.kobo
+      if (!order.paid_kobo && order.deposited_kobo>=3000000) order.paid_kobo=3000000
+      return row
     }
   }
-  const call=async(action,post,opts=config,who=auth)=>{
+  const call=async(action,post,opts=config,who=auth,expectedKobo)=>{
     const res=await checkout(new Request('https://example.org/api/checkout?status=success',{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action})}),opts,db,who,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action,expectedKobo})}),opts,db,who,
       post || (async()=>{throw Error('Unexpected payment request')}))
     return {status:res.status,...await res.json()}
   }
@@ -75,7 +79,7 @@ test('parallel requests claim one permanent account and reuse it',async()=>{
   }
   assert.equal((await notify()).status,200)
   assert.equal((await notify()).status,200)
-  assert.equal((await db.receipt()).student,student)
+  assert.equal((await db.find(student)).deposited_kobo,3000000)
   const paid=await call('card')
   assert.equal(paid.invite,config.invite)
   assert.match(paid.classNote,/private Telegram class/)
@@ -84,13 +88,42 @@ test('parallel requests claim one permanent account and reuse it',async()=>{
   assert.match(waiting.classNote,/private Telegram class/)
   assert.equal((await call('status',null,{...config,open:false})).invite,config.invite)
 })
-test('wrong amount is recorded for review without unlocking',async()=>{
-  for(const amount of ['29999.99','30001']) {
-    const {call,notify,order}=fixture()
-    order.bank_number=bank.accountNumber
-    await notify({order:{amount}})
-    assert.deepEqual(await call('status'),{status:200,state:'review'})
-  }
+test('partial transfers combine once, even with retries and later credits',async()=>{
+  const {call,notify,order}=fixture()
+  order.bank_number=bank.accountNumber
+  const credit=(reference,amount)=>notify({transaction:{reference},order:{amount}})
+  await credit('a','29999.99')
+  await credit('a','29999.99')
+  const partial=await call('status')
+  assert.equal(partial.invite,undefined)
+  assert.deepEqual(partial.wallet,{deposited:2999999,spent:0,due:1,balance:2999999})
+  await credit('b','0.01')
+  assert.equal((await call('status')).invite,config.invite)
+  await credit('c','35000')
+  assert.deepEqual((await call('status')).wallet,{deposited:6500000,spent:3000000,due:0,balance:3500000})
+})
+test('one overpayment buys the class once and leaves the difference',async()=>{
+  const {call,notify,order}=fixture()
+  order.bank_number=bank.accountNumber
+  await notify({order:{amount:'35000'}})
+  const paid=await call('status')
+  assert.equal(paid.invite,config.invite)
+  assert.equal(paid.wallet.balance,500000)
+})
+test('a card quote uses only the outstanding amount and becomes stale after another deposit',async()=>{
+  const {call,notify,order}=fixture()
+  order.bank_number=bank.accountNumber
+  await notify({order:{amount:'110'}})
+  assert.equal((await call('card')).url,undefined)
+  const result=await call('card',async(_,route,data)=>{
+    assert.equal(data.amount,'29890')
+    return card
+  },config,auth,2989000)
+  assert.equal(result.url,card.payment_link)
+  await notify({transaction:{reference:'second'},order:{amount:'1000'}})
+  const stale=await call('card',async()=>({...card,status:'pending'}),config,auth,2889000)
+  assert.equal(stale.staleCard,true)
+  assert.equal(stale.url,undefined)
 })
 test('card uses saved ID and server price regardless of callback parameters',async()=>{
   const {call}=fixture()
@@ -116,14 +149,15 @@ test('card uses saved ID and server price regardless of callback parameters',asy
   assert.equal((await confirm({})).invite,config.invite)
   assert.equal((await call('status')).state,'paid')
 })
-test('unsafe redirects, ambiguous bank creation and wrong amounts fail closed',async()=>{
+test('unsafe redirects, ambiguous bank creation and partial cards do not unlock',async()=>{
   const {call}=fixture()
   assert.equal((await call('card',async()=>({...card,payment_link:'https://example.org/'}))).status,503)
   assert.equal((await call('bank',async()=>{throw Error('timeout')})).status,503)
-  assert.equal((await call('bank')).status,409)
+  assert.equal((await call('bank')).preparing,true)
   const retry=fixture()
   await retry.call('card',async()=>card)
   const under=await retry.call('status',async()=>({...card,amount:'1.00'}))
-  assert.equal(under.state,'review')
+  assert.equal(under.state,'ready')
+  assert.equal(under.wallet.due,2999900)
   assert.equal(under.invite,undefined)
 })

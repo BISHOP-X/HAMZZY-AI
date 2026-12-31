@@ -69,9 +69,19 @@
             <p>{{paymentNote}}</p>
           </div>
         </div>
-        <div class="total">
-          <div>Total <small>One-time payment</small></div>
+        <div class="total" id="price-row">
+          <div>Class price <small>All lessons included</small></div>
           <strong>{{price}}</strong>
+        </div>
+        <div id="wallet" hidden>
+          <div class="wallet-main"><span>Wallet balance</span><strong id="wallet-balance"></strong></div>
+          <progress id="funded" aria-label="Course payment progress" max="100" value="0"></progress>
+          <dl>
+            <div><dt>Total deposited</dt><dd id="deposited"></dd></div>
+            <div><dt id="course-label">Class price</dt><dd id="course-amount"></dd></div>
+            <div class="due-row" id="due-row"><dt>Left to pay</dt><dd id="due" aria-live="polite"></dd></div>
+          </dl>
+          <p id="wallet-note"></p>
         </div>
       </section>
       <section class="payment" aria-labelledby="payment-title">
@@ -86,9 +96,9 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span id="card-label">Pay by card</span>
             </button>
           </div>
-          <p id="card-total">Only approve {{price}} at checkout.</p>
+          <p id="card-total"></p>
           <div id="transfer" hidden>
-            <p>Send <strong>{{price}}</strong> once to your personal account below.</p>
+            <p>Transfer <strong id="send-amount">{{price}}</strong> to the account below. You can pay in parts.</p>
             <div class="slip">
               <div class="digits"><strong id="number"></strong><button type="button" id="copy">Copy</button></div>
               <span id="bank-name"></span>

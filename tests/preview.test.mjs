@@ -64,7 +64,7 @@ test('academy sign-up and checkout', async t=>{
       await page.route('https://pocketfi.ng/**',route=>route.fulfill({contentType:'text/html',body:'<p>Hosted checkout fixture</p>'}))
       await page.route('**/api/checkout',route=>{
         const body=route.request().postDataJSON()
-        assert.deepEqual(Object.keys(body),['action'])
+        assert.ok(Object.keys(body).every(k=>['action','expectedKobo'].includes(k)))
         assert.equal(route.request().headers().authorization,'Bearer test-access')
         if(body.action==='card') return route.fulfill({json:{state:'redirect',url:hosted}})
         if(body.action==='bank'){
@@ -206,9 +206,17 @@ test('academy sign-up and checkout', async t=>{
       assert.doesNotMatch(await el('body').textContent(),/telegram|book now/i)
       assert.equal(await page.evaluate(()=>document.body.scrollWidth),width)
       if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/bank-'+width+'.png',fullPage:true})
-      checkout={state:'paid',invite:'https://t.me/+test_fixture_only',classNote:'Your private Telegram class is ready.'}
+      checkout={...checkout,wallet:{deposited:11000,spent:0,balance:11000,due:2989000}}
+      await press('#check')
+      await page.getByText('₦29,890',{exact:true}).first().waitFor()
+      assert.equal(await el('#wallet-balance').textContent(),'₦110')
+      assert.equal(await el('#send-amount').textContent(),'₦29,890')
+      checkout={state:'paid',invite:'https://t.me/+test_fixture_only',classNote:'Your private Telegram class is ready.',
+        wallet:{deposited:3500000,spent:3000000,balance:500000,due:0}}
       await press('#check')
       await el('#success[open]').waitFor()
+      assert.equal(await el('#wallet-balance').textContent(),'₦5,000')
+      assert.equal(await el('#due-row').isVisible(),false)
       assert.equal(await el('#success-note').textContent(),checkout.classNote)
       if(process.env.CAPTURE_QA) await page.screenshot({path:'.qa/success-'+width+'.png'})
       assert.equal(await el('#success .join').getAttribute('href'),checkout.invite)
@@ -221,6 +229,7 @@ test('academy sign-up and checkout', async t=>{
       await press('#sign-out')
       await el('#email').waitFor()
       assert.equal(await el('.join[href]').count(),0)
+      assert.equal(await el('#wallet-balance').textContent(),'')
       assert.doesNotMatch(await el('body').textContent(),/telegram|book now/i)
       checkout={state:'closed'}
       await press('.back')

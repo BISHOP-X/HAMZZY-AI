@@ -2,8 +2,12 @@ import type { User } from '@supabase/supabase-js'
 import { auth } from './auth'
 
 type Method = 'bank' | 'card'
+type Wallet = { deposited:number, spent:number, balance:number, due:number }
 type Result = {
-  state:'ready'|'closed'|'paid'|'review'|'redirect'
+  state:'ready'|'closed'|'paid'|'redirect'
+  wallet?:Wallet
+  staleCard?:boolean
+  cardCheckFailed?:boolean
   bank?:{ number:string, bank:string, name:string }
   cardPending?:boolean
   awaitingInvite?:boolean
@@ -16,6 +20,29 @@ type Result = {
 const el = <T extends HTMLElement = HTMLElement>(id:string)=>document.getElementById(id) as T
 const show = (id:string,on:boolean)=>{ el(id).hidden=!on }
 const text = (id:string,value:string)=>{ el(id).textContent=value }
+const naira=(kobo:number)=>'₦'+(kobo/100).toLocaleString('en-NG',{minimumFractionDigits:kobo%100?2:0,maximumFractionDigits:2})
+function renderWallet(wallet?:Wallet) {
+  show('price-row',!wallet)
+  show('wallet',!!wallet)
+  const progress=el<HTMLProgressElement>('funded')
+  if (!wallet) {
+    progress.value=0
+    for (const id of ['wallet-balance','deposited','course-amount','due','wallet-note','send-amount','card-total']) text(id,'')
+    return
+  }
+  const {deposited,spent,balance,due}=wallet
+  text('wallet-balance',naira(balance))
+  text('deposited',naira(deposited))
+  text('course-label',spent?'Paid for class':'Class price')
+  text('course-amount',naira(spent || balance+due))
+  text('due',naira(due))
+  show('due-row',!spent)
+  progress.max=spent || balance+due
+  progress.value=spent || balance
+  text('wallet-note',spent
+    ? balance?'Your class is paid for. The extra money stays in your wallet.':''
+    :'Your wallet pays for the class automatically when you reach '+naira(balance+due)+'. Any extra stays in your wallet.')
+}
 const panels=['methods','transfer','pending','check','free','join']
 const clear = ()=>panels.forEach(id=>show(id,false))
 const links=document.querySelectorAll<HTMLAnchorElement>('.join')
@@ -49,15 +76,25 @@ export function startCheckout(user:User) {
     timer=window.setTimeout(()=>{retries++;void request('status',true)},retries<10?7500:20000)
   }
   function updateMethods() {
+    const due=current?.wallet?.due
+    const blocked=!!(current?.staleCard || current?.cardCheckFailed)
+    show('card',!blocked)
     show('transfer',!!current?.bank)
     show('bank',!current?.bank)
-    show('card-total',!current?.bank)
-    text('card-label',current?.cardPending?'Continue card payment':'Pay by card')
+    show('card-total',!current?.bank && !blocked)
+    if (due) {
+      text('send-amount',naira(due))
+      text('card-total','Only approve '+naira(due)+' at checkout.')
+    }
+    text('card-label',(current?.cardPending?'Continue card payment':'Pay by card')+(due?' · '+naira(due):''))
     text('bank-label','Pay by bank transfer')
     show('pending',pending())
     show('check',pending())
     text('check','Check payment')
-    text('pending',current?.preparing?'We’re preparing your payment details. Please check again shortly.':
+    text('pending',current?.cardCheckFailed?'We couldn’t check your card payment. If you paid, check again before sending more.':
+      current?.staleCard?'Your balance changed. Don’t use the old card link. If you haven’t paid by card, transfer only the amount left.':
+      current?.preparing?'We’re preparing your payment details. Please check again shortly.':
+      current?.wallet?.deposited?'If you just sent money, wait for your balance to update before paying again.':
       'Waiting for confirmation. If you’ve paid, don’t pay again.')
   }
   function render(result:Result) {
@@ -69,6 +106,7 @@ export function startCheckout(user:User) {
     const initial=!current
     if (initial || result.state!=='ready') clear()
     current=result
+    renderWallet(result.wallet)
     text('pay-note','')
     if (result.state==='closed') {
       text('payment-title','Payments aren’t open yet')
@@ -76,24 +114,20 @@ export function startCheckout(user:User) {
       show('free',true)
       return
     }
-    if (result.state==='review') {
-      text('payment-title','We received your payment')
-      text('pay-note','The amount differs from the class price. Keep your receipt and don’t send more money. Your payment needs review.')
-      return
-    }
     if (result.state==='paid') {
       document.title='My class | Hamzzy AI Academy'
       opener.textContent='Payment confirmed'
       title.innerHTML='My <em>class.</em>'
-      document.querySelector<HTMLElement>('.total')!.hidden=true
+      show('price-row',false)
       text('payment-title',result.invite?'Your class is ready':'Class access')
       text('pay-note',result.classNote || 'Your payment is confirmed.')
       if (result.invite) {
         text('success-note',result.classNote || 'Use the link below to join your class.')
         for (const link of links) link.href=result.invite
         show('join',true)
-        if (announce) modal.showModal()
+        if (announce && !modal.open) modal.showModal()
       }
+      announce=false
       return
     }
     text('payment-title',result.bank?'Your transfer details':'How would you like to pay?')
@@ -108,7 +142,7 @@ export function startCheckout(user:User) {
     updateMethods()
   }
   async function request(action:Method|'status',auto=false) {
-    if (stopped || busy || current?.state==='paid') return
+    if (stopped || busy || (current?.state==='paid' && action!=='status')) return
     clearTimeout(timer)
     busy=true
     if (!auto) {
@@ -126,19 +160,21 @@ export function startCheckout(user:User) {
       if (stopped || session?.user.id!==user.id) return
       const response=await fetch('/api/checkout',{method:'POST',cache:'no-store',signal:abort.signal,
         headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-        body:JSON.stringify({action})})
+        body:JSON.stringify({action,expectedKobo:current?.wallet?.due})})
       const result:Result=await response.json()
       if (stopped) return
       if (!response.ok || !result.state) throw Error(result.error)
       text('pay-error','')
       const manualCheck=action==='status' && !auto && pending()
+      const unchanged=current?.wallet?.deposited===result.wallet?.deposited
       render(result)
       if (action==='bank' && result.bank) el('transfer').scrollIntoView({block:'nearest'})
-      if (manualCheck && !result.preparing && pending()) {
+      if (manualCheck && unchanged && !result.preparing && !result.staleCard && !result.cardCheckFailed && pending()) {
         text('pending','Still waiting for confirmation. Please don’t pay twice.')
       }
     } catch (error) {
       if (stopped) return
+      if (current?.state==='paid' && auto) return
       if (!current) text('payment-title','Couldn’t load your order')
       else if (current.state==='ready') updateMethods()
       text('pay-error',messages[(error as Error).message] || 'We couldn’t confirm your order. Check again before paying.')
@@ -170,7 +206,7 @@ export function startCheckout(user:User) {
   }
   const visible=()=>{
     if (document.hidden) clearTimeout(timer)
-    else if (pending()) {retries=0;void request('status',true)}
+    else if (pending() || current?.state==='paid') {retries=0;void request('status',true)}
   }
   document.addEventListener('visibilitychange',visible)
   // Leave the auth callback before reading a session or making network calls.
@@ -189,6 +225,7 @@ export function startCheckout(user:User) {
     current=undefined
     title.innerHTML=originalTitle
     opener.textContent='Checkout'
-    document.querySelector<HTMLElement>('.total')!.hidden=false
+    renderWallet()
+    show('card',true)
   }
 }

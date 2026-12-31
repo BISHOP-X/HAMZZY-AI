@@ -50,8 +50,8 @@ function validLink(link,id) {
 }
 
 async function record(db,student,reference,channel,amount,details) {
-  // Access is based on the gross amount. The student never pays a markup here.
-  const receipt=await db.record({student,reference,channel,kobo:amount,admitted:amount===coursePriceNGN*100})
+  // The receipt triggers apply the gross credit and one course debit in the same transaction.
+  const receipt=await db.record({student,reference,channel,kobo:amount})
   const fee=kobo(details.fee)
   const net=kobo(details.settlement_amount)
   // Report only the settlement arithmetic, without references or customer details.
@@ -66,27 +66,30 @@ async function confirmCard(db,order,config,post) {
   const data = await post(config.token,'checkout/confirm',{payment_id:card_id})
   if (data.payment_id!==card_id || !currencyOK(data.currency) ||
     (data.business_id!=null && String(data.business_id)!==config.business)) throw Error('Invalid confirmation')
-  if (['expired','failed','cancelled'].includes(data.status)) {
-    await db.save(student,{card_started:null,card_id:null,card_link:null,checked_at:null},{card_id:'eq.'+card_id})
-    order.card_id=null
-    order.card_link=null
-    order.card_started=null
+  if (success(data.status)) {
+    const amount=kobo(data.amount)
+    if (!amount || data.refunded || data.reversed) throw Error('Invalid confirmation')
+    await record(db,student,card_id,'card',amount,data)
+  } else if (!['expired','failed','cancelled'].includes(data.status)) {
     return
   }
-  if (!success(data.status)) return
-  const amount=kobo(data.amount)
-  if (!amount) throw Error('Invalid amount')
-  return record(db,student,card_id,'card',amount,data)
+  await db.save(student,{card_started:null,card_id:null,card_link:null,card_kobo:null,checked_at:null},{card_id:'eq.'+card_id})
 }
 
-function access(receipt,invite) {
-  if (!receipt.admitted) return respond({state:'review'})
+function walletFor(order) {
+  const {deposited_kobo:deposited,paid_kobo:spent}=order
+  if (!Number.isSafeInteger(deposited) || !Number.isSafeInteger(spent) ||
+      spent<0 || deposited<spent || (!spent && deposited>=coursePriceNGN*100)) throw Error('Wallet unavailable')
+  return {deposited,spent,balance:deposited-spent,due:spent?0:coursePriceNGN*100-deposited}
+}
+
+function access(wallet,invite) {
   if (!inviteOK(invite)) return respond({
-    state:'paid',
+    state:'paid',wallet,
     classNote:'Your private Telegram class isn’t open yet. Check My account later for access. You won’t need to pay again.'
   })
   return respond({
-    state:'paid',invite,
+    state:'paid',wallet,invite,
     classNote:'Your lessons are in a private Telegram class. Tap below to join. You can always find this link in My account.'
   })
 }
@@ -113,35 +116,53 @@ export async function checkout(req,config=configuration(),db=ledger(config.key),
     const ready=inviteOK(invite)
     const enabled=Boolean(((config.open && ready) || (config.advance && (!invite || ready))) && business && secret && token)
     if (!config.key) return enabled ? unavailable() : respond({state:'closed'})
-    const receipt=await db.receipt(student)
-    if (receipt) return access(receipt,invite)
     let order=await db.find(student)
+    let cardCheckFailed=false
     if (order?.card_id) {
-      const paid=await confirmCard(db,order,config,post)
-      if (paid) return access(paid,invite)
+      // A pending card must never hide an already confirmed transfer.
+      try { await confirmCard(db,order,config,post) } catch { cardCheckFailed=true }
+      order=await db.find(student)
     }
-    if (!enabled) return respond({state:'closed'})
+    if (!enabled && !order) return respond({state:'closed'})
     order ??= await db.open(student)
-    const status = ()=>respond({
-      state:'ready',awaitingInvite:!ready,
-      bank:order.bank_number ? {number:order.bank_number,name:order.holder,bank:order.bank_name} : null,
-      cardPending:Boolean(order.card_id),
-      preparing:Boolean((order.bank_started && !order.bank_number) || (order.card_started && !order.card_id))
-    })
+    const status = ()=>{
+      const wallet=walletFor(order)
+      if (wallet.spent) return access(wallet,invite)
+      if (!enabled) return respond({state:'closed',wallet})
+      return respond({
+        state:'ready',wallet,awaitingInvite:!ready,
+        bank:order.bank_number ? {number:order.bank_number,name:order.holder,bank:order.bank_name} : null,
+        cardPending:Boolean(order.card_id),
+        staleCard:Boolean(order.card_id && order.card_kobo!==wallet.due),
+        cardCheckFailed,
+        preparing:Boolean((order.bank_started && !order.bank_number) || (order.card_started && !order.card_id))
+      })
+    }
+    const quoted=walletFor(order)
+    if (quoted.spent || !enabled) return status()
     if (action==='status' || (action==='bank' && order.bank_number)) return status()
+    if (action==='card' && (cardCheckFailed || (body.expectedKobo ?? coursePriceNGN*100)!==quoted.due)) return status()
     if (action==='card' && order.card_id) {
+      if (order.card_kobo!==quoted.due) return status()
       if (!validLink(order.card_link,order.card_id)) return unavailable()
       return respond({state:'redirect',url:order.card_link})
     }
     const common=details(user.email,config.contact)
     if (!common) return unavailable()
-    if (!await db.claim(student,action)) return problem(409,'preparing')
-    const latest=await db.receipt(student)
-    if (latest) return access(latest,invite)
+    const claimed=await db.claim(student,action)
+    if (!claimed) {
+      order=await db.find(student)
+      return status()
+    }
     const bank=action==='bank'
+    if (!bank && walletFor(claimed).due!==quoted.due) {
+      order=await db.save(student,{card_started:null})
+      return status()
+    }
+    const amount=String(Math.floor(quoted.due/100))+(quoted.due%100?'.'+String(quoted.due%100).padStart(2,'0'):'')
     const result=bank ?
       await post(token,'virtual-accounts/create',{...common,businessId:business,bank:'paga'}) :
-      await post(token,'checkout/request',{...common,business_id:business,amount:String(coursePriceNGN),redirect_link:returnUrl})
+      await post(token,'checkout/request',{...common,business_id:business,amount,redirect_link:returnUrl})
     if (result.invalid || result.status===false || result.status==='error') {
       await db.save(student,{[action+'_started']:null})
       return problem(422,'details')
@@ -155,7 +176,9 @@ export async function checkout(req,config=configuration(),db=ledger(config.key),
       return status()
     }
     if (result.status!=='success'||!validLink(result.payment_link,result.payment_id)) return unavailable()
-    if (!await db.save(student,{card_id:result.payment_id,card_link:result.payment_link})) return unavailable()
+    order=await db.save(student,{card_id:result.payment_id,card_link:result.payment_link,card_kobo:quoted.due})
+    if (!order) return unavailable()
+    if (walletFor(order).due!==quoted.due) return status()
     return respond({state:'redirect',url:result.payment_link})
   } catch { return unavailable() }
 }
