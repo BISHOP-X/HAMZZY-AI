@@ -21,7 +21,7 @@ const parts = {
     <details><summary>${question}<i></i></summary><p>${answer}</p></details>`).join('')
 }
 export default defineConfig({
-  build: { rolldownOptions: { input: ['index.html', 'checkout/index.html', 'privacy/index.html', 'terms/index.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'checkout/index.html', 'admin/index.html', 'privacy/index.html', 'terms/index.html'] } },
   plugins: [{
     name: 'academy-html',
     transformIndexHtml: { order: 'pre', handler: html => html.replace(/{{(\w+)}}/g, (_,key)=>parts[key] ?? icon(key)) }

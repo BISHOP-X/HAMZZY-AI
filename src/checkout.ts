@@ -1,4 +1,4 @@
-import { auth } from './auth'
+import { auth, isAdministrator } from './auth'
 import { startCheckout } from './payment'
 import { loadGoogle, forgetSelection } from './google'
 
@@ -171,11 +171,14 @@ signOut.onclick = async () => {
 
 let stopCheckout: (()=>void) | undefined
 let activeStudent = ''
+let permissionCheck = 0
 auth.onAuthStateChange((event, session) => {
+  const check = ++permissionCheck
   const initial = event === 'INITIAL_SESSION'
   googleSession = session?.user.app_metadata.provider === 'google'
   if (session) {
     if (session.user.id !== activeStudent) {
+      get('#admin-link').hidden=true
       stopCheckout?.()
       activeStudent = session.user.id
       stopCheckout = startCheckout(session.user)
@@ -192,7 +195,12 @@ auth.onAuthStateChange((event, session) => {
       changeStep(true,!initial)
     }
     signedIn = true
+    setTimeout(async()=>{
+      const allowed=await isAdministrator().catch(()=>false)
+      if (check===permissionCheck) get('#admin-link').hidden=!allowed
+    },0)
   } else if (initial || event === 'SIGNED_OUT') {
+    get('#admin-link').hidden=true
     stopCheckout?.()
     stopCheckout = undefined
     activeStudent = ''
@@ -205,6 +213,9 @@ auth.onAuthStateChange((event, session) => {
 })
 window.addEventListener('hashchange',() => { if (!signedIn) showAccount() })
 window.addEventListener('pagehide',() => {
+  stopCheckout?.()
+  get('#admin-link').hidden=true
+  get('#identity').textContent=''
   email.value = ''
   clearSecrets()
 })

@@ -7,7 +7,7 @@ export const demos = [
 
 export const paymentNote = 'One payment for all lessons.'
 export const topics = [
-  'Make videos of yourself with celebrities',
+  'Make videos with celebrities and label them as AI edits',
   'Turn your car into a different model',
   'Change your voice with AI',
   'Make a still photo move and talk',
@@ -18,6 +18,7 @@ export const topics = [
 ]
 
 export const questions = [
+  ['What can I practise with?', 'Use your own photos and videos or get permission first. Never use another person’s face or voice to deceive someone or create intimate images without consent.'],
   ['Can I take the class on my phone?', 'Yes. You can follow along on a phone with internet access. A laptop works too.'],
   ['Do I need video editing experience?', 'No. Start with the basics and replay each step as you practise.'],
   ['How much does the class cost?', 'The class costs ' + price + '. ' + paymentNote],

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ccwfguuwzdvnchyouvcu.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Admin panel | Hamzzy AI Academy</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/admin.css">
+  <script type="module" src="/src/admin.ts"></script>
+</head>
+<body>
+  <header class="mast">{{brand}}<a class="return" href="/checkout/">← My account</a></header>
+  <main>
+    <p class="eyebrow">Admin panel</p>
+    <div id="ui" hidden>
+      <div class="heading">
+        <h1>Academy <em>stats.</em></h1>
+        <button id="refresh" aria-label="Refresh data" title="Refresh data">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.6 6M20 4v7h-7"/></svg>
+        </button>
+      </div>
+      <div class="views" role="group" aria-label="Reports">
+        <button data-view="overview" aria-pressed="true">Overview</button>
+        <button data-view="students" aria-pressed="false">Students</button>
+        <button data-view="transactions" aria-pressed="false">Transactions</button>
+      </div>
+      <div class="filters">
+        <select id="period" aria-label="Period">
+          <option value="all">All time</option><option value="today">Today</option>
+          <option value="yesterday">Yesterday</option><option value="week">Last 7 days</option>
+          <option value="month">This month</option>
+        </select>
+        <select id="category" aria-label="Filter records" hidden></select>
+        <input id="search" type="search" aria-label="Search records" maxlength="120" hidden autocomplete="off" spellcheck="false">
+        <span id="local-time"></span>
+      </div>
+    </div>
+    <p id="status" role="status">Checking access…</p>
+    <div id="report"></div>
+    <div id="pages" hidden>
+      <button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button>
+    </div>
+    <button id="retry" hidden>Try again</button>
+  </main>
+</body>
+</html>

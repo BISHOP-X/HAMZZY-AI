@@ -1,6 +1,8 @@
 body { background:#f8f6ff; min-height:100svh }
 .mast { background:white; border-bottom:1px solid var(--line) }
 .back,.help a { color:var(--accent); font-weight:600; padding:12px 0 }
+#admin-link:not([hidden]) { display:flex; align-items:center; gap:9px; background:#eee7ff; color:#5320a9; padding:13px 16px; border-radius:13px; font-weight:650; margin:0 0 16px }
+#admin-link span { margin-left:auto }
 main { width:min(510px,100% - 2 * var(--gutter)); margin:auto; padding:clamp(32px,6vh,80px) 0 max(36px,env(safe-area-inset-bottom)); animation:arrive .4s var(--ease) }
 main h1 { font-size:clamp(44px,9vw,64px); margin:.2em 0 .5em }
 #order-title em,#success h2 em { margin-left:.08em }

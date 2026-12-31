@@ -14,3 +14,14 @@ const backend = createClient(
 )
 
 export const auth = backend.auth
+
+export async function isAdministrator() {
+  const {data,error}=await backend.rpc('academy_is_admin')
+  return !error && data===true
+}
+
+export async function readReport(filters:{section:string,period:string,search_term:string,category:string,page_no:number},signal:AbortSignal) {
+  const {data,error}=await backend.rpc('academy_report',filters).abortSignal(signal)
+  if(error) throw error
+  return data
+}

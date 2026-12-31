@@ -90,7 +90,7 @@ function access(wallet,invite) {
   })
   return respond({
     state:'paid',wallet,invite,
-    classNote:'Your lessons are in a private Telegram class. Tap below to join. You can always find this link in My account.'
+    classNote:'Join your private Telegram class below. Please keep the link to yourself. You can return here through My account.'
   })
 }
 
