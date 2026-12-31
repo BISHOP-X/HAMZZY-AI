@@ -2,7 +2,7 @@
   "framework": "vite",
   "headers": [
     {
-      "source": "/admin/:path*",
+      "source": "/admin(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
